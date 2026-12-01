@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interaktywna mapa gwiazd 3D — demo</title>
+<meta name="description" content="Demo: interaktywna mapa gwiazd 3D z możliwością przypisywania flag do gwiazd (Three.js, katalog HYG).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three.module.min.js",
+  "three/addons/": "./lib/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<header id="topbar">
+  <div class="brand">
+    <span class="logo">✦</span>
+    <div>
+      <h1>Mapa gwiazd 3D</h1>
+      <p class="sub"><span id="starCount">…</span> najjaśniejszych gwiazd · katalog HYG</p>
+    </div>
+  </div>
+  <div class="search">
+    <input id="search" type="search" placeholder="Szukaj gwiazdy… (np. Syriusz, Wega, HIP 32349)" autocomplete="off" spellcheck="false">
+    <ul id="results" role="listbox" hidden></ul>
+  </div>
+  <nav class="tools">
+    <button id="btnFlags" title="Lista przypisanych flag">🚩 Moje flagi <span id="flagCount" class="badge">0</span></button>
+    <button id="btnNames" class="toggle on" title="Pokaż/ukryj nazwy jasnych gwiazd">Nazwy</button>
+    <button id="btnScale" class="toggle" title="Przełącz skalę odległości">Skala log.</button>
+    <button id="btnReset" title="Wróć do widoku początkowego">⟲ Widok</button>
+    <button id="btnExport" title="Pobierz flagi jako plik JSON">↓ Eksport</button>
+    <button id="btnImport" title="Wczytaj flagi z pliku JSON">↑ Import</button>
+    <input id="fileImport" type="file" accept="application/json,.json" hidden>
+  </nav>
+</header>
+
+<aside id="panel" class="card" hidden>
+  <button class="close" id="panelClose" title="Zamknij">×</button>
+  <div class="star-head">
+    <span id="starSwatch" class="swatch"></span>
+    <div>
+      <h2 id="starName">—</h2>
+      <p id="starDesig" class="muted"></p>
+    </div>
+  </div>
+  <dl class="facts">
+    <dt>Odległość od Słońca</dt><dd id="fDist"></dd>
+    <dt>Gwiazdozbiór</dt><dd id="fCon"></dd>
+    <dt>Jasność obserwowana</dt><dd id="fMag"></dd>
+    <dt>Jasność absolutna</dt><dd id="fAbs"></dd>
+    <dt>Typ widmowy</dt><dd id="fSpect"></dd>
+    <dt>Wskaźnik barwy B–V</dt><dd id="fCi"></dd>
+  </dl>
+  <button id="btnFocus" class="ghost wide">🎯 Wycentruj kamerę</button>
+
+  <section class="flag-editor">
+    <h3 id="flagTitle">Przypisz flagę</h3>
+    <div class="seg" role="tablist">
+      <button data-mode="country" class="on">Flaga kraju</button>
+      <button data-mode="custom">Własna</button>
+    </div>
+    <div id="modeCountry">
+      <input id="countryFilter" type="search" placeholder="Filtruj kraje…" autocomplete="off">
+      <div id="countryGrid" class="country-grid"></div>
+    </div>
+    <div id="modeCustom" hidden>
+      <label>Tekst flagi <input id="customText" maxlength="24" placeholder="np. Baza Alfa"></label>
+      <label class="row">Kolor <input id="customColor" type="color" value="#ff4d6d">
+        <span class="presets"></span></label>
+    </div>
+    <label>Opis <textarea id="flagDesc" rows="3" maxlength="500" placeholder="Notatka do tej gwiazdy (opcjonalnie)"></textarea></label>
+    <div class="preview-row"><span class="muted">Podgląd:</span> <span id="flagPreview"></span></div>
+    <div class="actions">
+      <button id="btnSaveFlag" class="primary">Zapisz flagę</button>
+      <button id="btnDeleteFlag" class="danger" hidden>Usuń flagę</button>
+    </div>
+  </section>
+</aside>
+
+<aside id="flagList" class="card" hidden>
+  <button class="close" id="flagListClose" title="Zamknij">×</button>
+  <h2>Moje flagi</h2>
+  <p class="muted small">Zapisywane automatycznie w tej przeglądarce (localStorage).</p>
+  <ul id="flagItems"></ul>
+  <button id="btnClearAll" class="danger ghost wide">Usuń wszystkie flagi</button>
+</aside>
+
+<div id="tooltip" hidden></div>
+<div id="toast" hidden></div>
+<div id="loading"><div class="spinner"></div><p>Ładowanie katalogu gwiazd…</p></div>
+
+<div id="hint">Lewy przycisk: obrót · kółko: zoom · prawy przycisk / Shift: przesuwanie · kliknij gwiazdę, aby ją zaznaczyć</div>
+
+<footer id="footer">
+  Dane: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG Database v4.1</a> © David Nash / astronexus,
+  licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a> (przycięty podzbiór).
+  Silnik: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Flagi: <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a> (MIT).
+  Inspiracja: <a href="https://stars.chromeexperiments.com/" target="_blank" rel="noopener">100,000 Stars</a>.
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HydroFix — logo demonstracyjne">
+  <rect width="64" height="64" rx="14" fill="#0C242E"/>
+  <path d="M32 12c8 10 14 16.5 14 24.2C46 44.4 39.8 50 32 50s-14-5.6-14-13.8C18 28.5 24 22 32 12z" fill="#1B8B96"/>
+  <path d="M32 18c5.6 7.2 10 12 10 17.8 0 5.6-4.4 9.7-10 9.7s-10-4.1-10-9.7C22 30 26.4 25.2 32 18z" fill="#E7F6F7"/>
+  <circle cx="29.5" cy="34" r="3.2" fill="#1B8B96" opacity="0.55"/>
+  <rect x="44" y="14" width="8" height="3.2" rx="1.2" fill="#F5B422" transform="rotate(35 48 15.6)"/>
+  <rect x="46.6" y="8.5" width="3" height="10" rx="1" fill="#F5B422" transform="rotate(35 48.1 13.5)"/>
+</svg>

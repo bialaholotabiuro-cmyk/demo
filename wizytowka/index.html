@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hydraulik Kraków — HydroFix | Instalacje i naprawy (strona demonstracyjna)</title>
+  <meta name="description" content="Przykładowa strona-wizytówka fikcyjnej firmy HydroFix Kraków. Instalacje wodno-kanalizacyjne, ogrzewanie, awarie. Dane kontaktowe są przykładowe: 000 000 000, demo@example.com.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="author" content="Zespół niezależnych analityków — strona demonstracyjna">
+  <meta name="theme-color" content="#0C242E">
+  <link rel="canonical" href="https://example.com/hydrofix-demo/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Hydraulik Kraków — HydroFix (strona demonstracyjna)">
+  <meta property="og:description" content="Przykładowa strona-wizytówka fikcyjnej firmy hydraulicznej. Instalacje, ogrzewanie i awarie w Krakowie i okolicach.">
+  <meta property="og:url" content="https://example.com/hydrofix-demo/">
+  <meta property="og:image" content="https://example.com/hydrofix-demo/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HydroFix Kraków — przykładowa strona-wizytówka, firma fikcyjna">
+  <meta property="og:site_name" content="HydroFix Kraków (demo)">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hydraulik Kraków — HydroFix (strona demonstracyjna)">
+  <meta name="twitter:description" content="Przykładowa strona-wizytówka fikcyjnej firmy hydraulicznej. Dane kontaktowe są przykładowe.">
+  <meta name="twitter:image" content="https://example.com/hydrofix-demo/img/og-image.png">
+
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "additionalType": "https://schema.org/Plumber",
+    "name": "HydroFix Kraków (strona demonstracyjna — firma fikcyjna)",
+    "description": "Przykładowy profil fikcyjnej firmy hydraulicznej na potrzeby demonstracji strony-wizytówki. Dane kontaktowe nie są prawdziwe.",
+    "url": "https://example.com/hydrofix-demo/",
+    "telephone": "000000000",
+    "email": "demo@example.com",
+    "image": "https://example.com/hydrofix-demo/img/og-image.png",
+    "priceRange": "$$",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "ul. Demonstracyjna 1",
+      "addressLocality": "Kraków",
+      "postalCode": "30-000",
+      "addressCountry": "PL"
+    },
+    "areaServed": [
+      "Kraków",
+      "Wieliczka",
+      "Skawina",
+      "Niepołomice",
+      "Zabierzów",
+      "Zielonki"
+    ],
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "opens": "07:00",
+        "closes": "20:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": "Saturday",
+        "opens": "08:00",
+        "closes": "14:00"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#tresc">Przejdź do treści</a>
+
+  <div class="relative sticky top-0 z-50">
+    <div class="demo-banner px-3 py-2 text-center text-sm font-semibold text-ink-950 sm:text-base" role="note">
+      <span>Strona demonstracyjna — firma fikcyjna.</span>
+      <span class="hidden sm:inline"> Telefon 000 000 000 i e-mail demo@example.com są danymi przykładowymi.</span>
+    </div>
+
+    <header class="border-b border-ink-900/10 bg-sand-50/95 backdrop-blur">
+      <div class="container-page flex items-center justify-between gap-3 py-3">
+        <a href="#start" class="flex items-center gap-2.5 rounded-md">
+          <img src="img/favicon.svg" alt="" width="40" height="40" class="h-10 w-10">
+          <span class="leading-tight">
+            <span class="block text-base font-bold text-ink-950">HydroFix</span>
+            <span class="block text-xs font-medium text-ink-600">Kraków · strona demo</span>
+          </span>
+        </a>
+
+        <nav aria-label="Główne" class="flex items-center gap-2">
+          <button type="button" id="nav-toggle" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-ink-900/10 bg-white text-ink-900 md:hidden" aria-controls="nav-panel" aria-expanded="false" aria-label="Otwórz menu">
+            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+          <div id="nav-panel" class="hidden absolute left-0 right-0 top-full z-50 border-b border-ink-900/10 bg-sand-50 px-4 py-4 shadow-lift md:static md:flex md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+            <a class="nav-link block py-2 md:py-1" href="#uslugi">Usługi</a>
+            <a class="nav-link block py-2 md:py-1" href="#dlaczego-my">Dlaczego my</a>
+            <a class="nav-link block py-2 md:py-1" href="#cennik">Cennik</a>
+            <a class="nav-link block py-2 md:py-1" href="#opinie">Opinie</a>
+            <a class="nav-link block py-2 md:py-1" href="#faq">FAQ</a>
+            <a class="nav-link block py-2 md:py-1" href="#obszar">Obszar</a>
+            <a class="nav-link block py-2 md:py-1" href="#kontakt">Kontakt</a>
+            <a class="btn-primary mt-3 hidden min-h-11 px-5 text-sm md:mt-0 md:ml-3 md:inline-flex" href="tel:000000000">Zadzwoń</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+  </div>
+
+  <main id="tresc">
+    <section id="start" class="hero-panel text-white" aria-labelledby="hero-title">
+      <div class="container-page grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+        <div>
+          <p class="section-kicker text-sun-200">Hydraulik i instalator · Kraków</p>
+          <h1 id="hero-title" class="mt-3 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-[3.25rem]">
+            Awaria rury? Hydraulik w Krakowie jeszcze dziś.
+          </h1>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-ink-100">
+            Instalacje wodno-kanalizacyjne, ogrzewanie i awaryjne naprawy.
+            Jasna wycena przed pracą, dojazd w Krakowie i okolicach.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a class="btn-primary min-h-14 px-7 text-lg" href="tel:000000000">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 6.5c1.5 6 6 10.5 12 12l2.5-2.5a1.5 1.5 0 0 1 1.6-.35l3 .9A1.5 1.5 0 0 1 24 18v3A2 2 0 0 1 21.5 23C10.5 23 1 13.5 1 2.5A2 2 0 0 1 3 0h3a1.5 1.5 0 0 1 1.45 1.1l.9 3a1.5 1.5 0 0 1-.35 1.6z"/>
+              </svg>
+              Zadzwoń 000 000 000
+            </a>
+            <a class="btn-secondary min-h-14 px-7 text-lg" href="#kontakt">Napisz przez formularz</a>
+          </div>
+          <ul class="mt-8 grid gap-3 text-sm text-ink-100 sm:grid-cols-3">
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-sun-400" aria-hidden="true">●</span>
+              Dojazd w dniu zgłoszenia, gdy to możliwe
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-sun-400" aria-hidden="true">●</span>
+              Wycena zanim zaczynamy pracę
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-sun-400" aria-hidden="true">●</span>
+              Gwarancja na wykonane prace
+            </li>
+          </ul>
+          <p class="mt-6 text-xs text-ink-400">To profil przykładowy przygotowany jako demonstracja strony-wizytówki. Firma HydroFix nie istnieje.</p>
+        </div>
+
+        <div class="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden="true">
+          <svg viewBox="0 0 480 460" class="h-auto w-full" role="img" focusable="false">
+            <title>Ilustracja: dom, instalacja wodna i narzędzia</title>
+            <defs>
+              <linearGradient id="houseFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E7F6F7"/>
+                <stop offset="100%" stop-color="#C5EAED"/>
+              </linearGradient>
+              <linearGradient id="roofFill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1C4658"/>
+                <stop offset="100%" stop-color="#0C242E"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="240" cy="400" rx="170" ry="22" fill="#07151C" opacity="0.45"/>
+            <path d="M86 210 L240 88 L394 210 V390 H86 Z" fill="url(#houseFill)" stroke="#14737D" stroke-width="4"/>
+            <path d="M70 214 L240 70 L410 214 L370 214 L240 112 L110 214 Z" fill="url(#roofFill)"/>
+            <rect x="210" y="300" width="60" height="90" rx="4" fill="#0C242E"/>
+            <rect x="120" y="240" width="58" height="58" rx="6" fill="#143544"/>
+            <rect x="302" y="240" width="58" height="58" rx="6" fill="#143544"/>
+            <rect x="128" y="248" width="42" height="42" rx="3" fill="#73C5CE" opacity="0.7"/>
+            <rect x="310" y="248" width="42" height="42" rx="3" fill="#73C5CE" opacity="0.7"/>
+            <path d="M40 330 H150" stroke="#F5B422" stroke-width="10" stroke-linecap="round"/>
+            <path d="M150 330 V250 H240" stroke="#F5B422" stroke-width="10" stroke-linecap="round" fill="none"/>
+            <circle cx="150" cy="330" r="12" fill="#9A6108" stroke="#F5B422" stroke-width="4"/>
+            <circle cx="240" cy="250" r="12" fill="#9A6108" stroke="#F5B422" stroke-width="4"/>
+            <path d="M330 200 c0-30 30-54 54-78 c30 30 54 52 54 80 a54 54 0 1 1-108 0z" fill="#1B8B96"/>
+            <path d="M356 206 c0-18 18-34 32-50 c16 18 32 34 32 52 a32 32 0 1 1-64 0z" fill="#E7F6F7"/>
+            <circle cx="80" cy="150" r="36" fill="none" stroke="#F5B422" stroke-width="8"/>
+            <circle cx="80" cy="150" r="8" fill="#F5B422"/>
+            <path d="M80 114 V96 M80 186 V204 M44 150 H26 M116 150 H134 M54 124 L42 112 M106 176 L118 188 M106 124 L118 112 M54 176 L42 188" stroke="#F5B422" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <svg class="wave-divider" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M0 28c120 28 240 28 360 14S600-14 720 6s240 56 360 42 240-28 360-14v22H0Z"/>
+      </svg>
+    </section>
+
+    <section id="uslugi" class="section" aria-labelledby="uslugi-title">
+      <div class="container-page">
+        <p class="section-kicker">Usługi</p>
+        <h2 id="uslugi-title" class="section-title">Co robimy w domu i na budowie</h2>
+        <p class="section-lead">Zakres typowy dla lokalnej firmy hydraulicznej. Na stronie klienta zastąpimy go Państwa rzeczywistymi usługami i zdjęciami realizacji.</p>
+
+        <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <li class="card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+            <div class="icon-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c3.5 4.4 6 7.2 6 10.5A6 6 0 1 1 6 13.5C6 10.2 8.5 7.4 12 3z"/>
+              </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-ink-950">Instalacje wodno-kanalizacyjne</h3>
+            <p class="mt-2 text-ink-700">Nowe instalacje w domach i mieszkaniach, wymiana starych rur, podejścia i przyłącza.</p>
+          </li>
+          <li class="card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+            <div class="icon-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="8" width="18" height="10" rx="1.5"/>
+                <path stroke-linecap="round" d="M7 8V5M12 8V5M17 8V5M7 18v3M12 18v3M17 18v3"/>
+              </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-ink-950">Ogrzewanie i podłogówka</h3>
+            <p class="mt-2 text-ink-700">Kotły, grzejniki, ogrzewanie podłogowe i regulacja instalacji centralnego ogrzewania.</p>
+          </li>
+          <li class="card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+            <div class="icon-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M12 3 2.2 20h19.6L12 3z"/>
+              </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-ink-950">Awarie i pogotowie</h3>
+            <p class="mt-2 text-ink-700">Pęknięta rura, zalanie, niedrożna kanalizacja. Przyjmujemy zgłoszenia całodobowo.</p>
+          </li>
+          <li class="card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+            <div class="icon-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h8m0-6v10a3 3 0 0 0 6 0V9h2"/>
+                <path stroke-linecap="round" d="M4 9v6"/>
+              </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-ink-950">Armatura i urządzenia</h3>
+            <p class="mt-2 text-ink-700">Montaż i wymiana baterii, brodzików, WC, zmiękczaczy wody i bojlerów.</p>
+          </li>
+          <li class="card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+            <div class="icon-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a4 4 0 0 1 0 5.6l-6.8 6.8a2 2 0 0 1-2.8-2.8l6.8-6.8a4 4 0 0 1 5.6 0z"/>
+                <path stroke-linecap="round" d="m16 8 4-4M4 20l3-3"/>
+              </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-ink-950">Modernizacje i przyłącza</h3>
+            <p class="mt-2 text-ink-700">Przeniesienie punktów wodnych, wymiana pionów, przyłącza do sieci i modernizacje łazienek.</p>
+          </li>
+          <li class="card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+            <div class="icon-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                <path stroke-linecap="round" d="m9 13 2 2 4-4"/>
+              </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-ink-950">Przeglądy i konserwacja</h3>
+            <p class="mt-2 text-ink-700">Okresowe przeglądy, płukanie instalacji i przygotowanie sezonowe przed zimą i latem.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="dlaczego-my" class="section bg-white" aria-labelledby="dlaczego-title">
+      <div class="container-page grid gap-10 lg:grid-cols-2 lg:items-start">
+        <div>
+          <p class="section-kicker">Dlaczego my</p>
+          <h2 id="dlaczego-title" class="section-title">Jasne zasady, zanim wjedziemy z narzędziami</h2>
+          <p class="section-lead">Ta sekcja pokazuje, jak na stronie wizytówkowej budujemy zaufanie: konkret, a nie ogólniki. Na stronie klienta wpiszemy prawdziwe atuty firmy.</p>
+        </div>
+        <ol class="grid gap-4">
+          <li class="card flex gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-400 text-sm font-bold text-ink-950" aria-hidden="true">1</span>
+            <div>
+              <h3 class="font-semibold text-ink-950">Wycena przed startem</h3>
+              <p class="mt-1 text-ink-700">Zakres i koszt omawiamy zanim zaczyna się robota. Bez niespodzianek na końcu faktury.</p>
+            </div>
+          </li>
+          <li class="card flex gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-400 text-sm font-bold text-ink-950" aria-hidden="true">2</span>
+            <div>
+              <h3 class="font-semibold text-ink-950">Lokalny dojazd</h3>
+              <p class="mt-1 text-ink-700">Kraków i ościenne gminy. W awariach staramy się przyjechać jeszcze tego samego dnia.</p>
+            </div>
+          </li>
+          <li class="card flex gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-400 text-sm font-bold text-ink-950" aria-hidden="true">3</span>
+            <div>
+              <h3 class="font-semibold text-ink-950">Gwarancja na prace</h3>
+              <p class="mt-1 text-ink-700">Na wykonane prace dajemy gwarancję. Warunki są zawsze zapisane w umowie lub zleceniu.</p>
+            </div>
+          </li>
+          <li class="card flex gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-400 text-sm font-bold text-ink-950" aria-hidden="true">4</span>
+            <div>
+              <h3 class="font-semibold text-ink-950">Porządek po robocie</h3>
+              <p class="mt-1 text-ink-700">Zabezpieczamy podłogi na czas pracy i sprzątamy stanowisko, zanim oddamy łazienkę czy kotłownię.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="cennik" class="section" aria-labelledby="cennik-title">
+      <div class="container-page">
+        <p class="section-kicker">Cennik</p>
+        <h2 id="cennik-title" class="section-title">Cennik orientacyjny</h2>
+        <p class="section-lead">Stawki poniżej są przykładowe i służą wyłącznie demonstracji układu strony. To nie jest oferta handlowa. Ostateczna cena zależy od zakresu i materiałów.</p>
+
+        <div class="card mt-10 overflow-hidden p-0 sm:p-0">
+          <div class="divide-y divide-ink-900/10 px-6">
+            <div class="price-row">
+              <span class="font-medium text-ink-900">Wizyta diagnostyczna</span>
+              <span class="shrink-0 font-semibold text-ink-950">od 150 zł</span>
+            </div>
+            <div class="price-row">
+              <span class="font-medium text-ink-900">Udrożnienie odpływu</span>
+              <span class="shrink-0 font-semibold text-ink-950">od 200 zł</span>
+            </div>
+            <div class="price-row">
+              <span class="font-medium text-ink-900">Wymiana baterii</span>
+              <span class="shrink-0 font-semibold text-ink-950">od 180 zł</span>
+            </div>
+            <div class="price-row">
+              <span class="font-medium text-ink-900">Wymiana WC lub stelaża</span>
+              <span class="shrink-0 font-semibold text-ink-950">od 350 zł</span>
+            </div>
+            <div class="price-row">
+              <span class="font-medium text-ink-900">Montaż ogrzewania podłogowego</span>
+              <span class="shrink-0 font-semibold text-ink-950">od 120 zł/m²</span>
+            </div>
+            <div class="price-row border-b-0">
+              <span class="font-medium text-ink-900">Wymiana kotła — robocizna</span>
+              <span class="shrink-0 font-semibold text-ink-950">od 800 zł</span>
+            </div>
+          </div>
+        </div>
+        <p class="mt-4 text-sm text-ink-600">Ceny netto, przykładowe, na potrzeby demonstracji. Materiał wyceniamy osobno, po uzgodnieniu z klientem.</p>
+      </div>
+    </section>
+
+    <section id="opinie" class="section bg-white" aria-labelledby="opinie-title">
+      <div class="container-page">
+        <p class="section-kicker">Opinie</p>
+        <h2 id="opinie-title" class="section-title">Co mówią klienci</h2>
+        <p class="section-lead">Wszystkie opinie na tej stronie są przykładowe i nie pochodzą od prawdziwych osób. Na stronie klienta wstawimy rzeczywiste recenzje, za zgodą autorów.</p>
+
+        <ul class="mt-10 grid gap-5 lg:grid-cols-3">
+          <li class="card flex flex-col">
+            <span class="badge-demo self-start">Opinia przykładowa</span>
+            <p class="mt-4 flex gap-0.5 text-sun-600">
+              <span class="sr-only">Ocena 5 na 5</span>
+              <span aria-hidden="true">★★★★★</span>
+            </p>
+            <blockquote class="mt-3 flex-1 text-ink-800">
+              <p>„Szybki przyjazd po pęknięciu rury w łazience. Czysto i z jasną wyceną przed rozpoczęciem pracy.”</p>
+            </blockquote>
+            <p class="mt-4 text-sm font-semibold text-ink-950">Anna W., Krowodrza</p>
+          </li>
+          <li class="card flex flex-col">
+            <span class="badge-demo self-start">Opinia przykładowa</span>
+            <p class="mt-4 flex gap-0.5 text-sun-600">
+              <span class="sr-only">Ocena 5 na 5</span>
+              <span aria-hidden="true">★★★★★</span>
+            </p>
+            <blockquote class="mt-3 flex-1 text-ink-800">
+              <p>„Montaż podłogówki w nowym domu przebiegł zgodnie z ustaleniami. Ekipa zostawiła porządek.”</p>
+            </blockquote>
+            <p class="mt-4 text-sm font-semibold text-ink-950">Marek P., Wieliczka</p>
+          </li>
+          <li class="card flex flex-col">
+            <span class="badge-demo self-start">Opinia przykładowa</span>
+            <p class="mt-4 flex gap-0.5 text-sun-600">
+              <span class="sr-only">Ocena 5 na 5</span>
+              <span aria-hidden="true">★★★★★</span>
+            </p>
+            <blockquote class="mt-3 flex-1 text-ink-800">
+              <p>„Wymiana starych rur w mieszkaniu bez zbędnego bałaganu. Termin został dotrzymany.”</p>
+            </blockquote>
+            <p class="mt-4 text-sm font-semibold text-ink-950">Joanna R., Podgórze</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="container-page max-w-3xl">
+        <p class="section-kicker">FAQ</p>
+        <h2 id="faq-title" class="section-title">Najczęstsze pytania</h2>
+        <p class="section-lead">Odpowiedzi są przykładowe, żeby pokazać układ akordeonu na stronie wizytówkowej.</p>
+
+        <div class="mt-10 divide-y divide-ink-900/10 rounded-2xl border border-ink-900/10 bg-white">
+          <div class="faq-item px-5">
+            <h3>
+              <button type="button" class="faq-button flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-ink-950" aria-expanded="false" aria-controls="faq-1" id="faq-1-btn">
+                Czy przyjeżdżacie tego samego dnia?
+                <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/></svg>
+              </button>
+            </h3>
+            <div id="faq-1" class="faq-panel text-ink-700" role="region" aria-labelledby="faq-1-btn" hidden>
+              W awariach staramy się dojechać jeszcze tego samego dnia, w Krakowie zwykle w ciągu kilku godzin. Terminy planowanych montaży ustalamy z wyprzedzeniem. To odpowiedź przykładowa.
+            </div>
+          </div>
+          <div class="faq-item px-5">
+            <h3>
+              <button type="button" class="faq-button flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-ink-950" aria-expanded="false" aria-controls="faq-2" id="faq-2-btn">
+                Czy wizyta diagnostyczna jest płatna?
+                <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/></svg>
+              </button>
+            </h3>
+            <div id="faq-2" class="faq-panel text-ink-700" role="region" aria-labelledby="faq-2-btn" hidden>
+              Tak, wizyta diagnostyczna jest płatna według cennika. Jeśli od razu zlecą Państwo naprawę, koszt dojazdu można odliczyć od wynagrodzenia za usługę. To zasada przykładowa, do ustalenia z klientem.
+            </div>
+          </div>
+          <div class="faq-item px-5">
+            <h3>
+              <button type="button" class="faq-button flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-ink-950" aria-expanded="false" aria-controls="faq-3" id="faq-3-btn">
+                Czy pracujecie w weekendy i nocą?
+                <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/></svg>
+              </button>
+            </h3>
+            <div id="faq-3" class="faq-panel text-ink-700" role="region" aria-labelledby="faq-3-btn" hidden>
+              Standardowe godziny to poniedziałek–piątek 7:00–20:00 i sobota 8:00–14:00. Zgłoszenia awaryjne przyjmujemy całodobowo. Godziny są przykładowe.
+            </div>
+          </div>
+          <div class="faq-item px-5">
+            <h3>
+              <button type="button" class="faq-button flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-ink-950" aria-expanded="false" aria-controls="faq-4" id="faq-4-btn">
+                Na co jest gwarancja?
+                <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/></svg>
+              </button>
+            </h3>
+            <div id="faq-4" class="faq-panel text-ink-700" role="region" aria-labelledby="faq-4-btn" hidden>
+              Gwarancja obejmuje wykonane przez nas prace. Na materiały obowiązuje gwarancja producenta. Szczegóły zapisujemy w zleceniu. To zapis przykładowy.
+            </div>
+          </div>
+          <div class="faq-item px-5">
+            <h3>
+              <button type="button" class="faq-button flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-ink-950" aria-expanded="false" aria-controls="faq-5" id="faq-5-btn">
+                Czy wystawiacie fakturę?
+                <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/></svg>
+              </button>
+            </h3>
+            <div id="faq-5" class="faq-panel text-ink-700" role="region" aria-labelledby="faq-5-btn" hidden>
+              Tak, po zakończeniu pracy wystawiamy fakturę. Na stronie klienta podamy prawdziwe dane do rozliczeń — tutaj ich nie ma, bo firma jest fikcyjna.
+            </div>
+          </div>
+          <div class="faq-item px-5">
+            <h3>
+              <button type="button" class="faq-button flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-ink-950" aria-expanded="false" aria-controls="faq-6" id="faq-6-btn">
+                Jak umówić przegląd lub montaż?
+                <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/></svg>
+              </button>
+            </h3>
+            <div id="faq-6" class="faq-panel text-ink-700" role="region" aria-labelledby="faq-6-btn" hidden>
+              Najszybciej zadzwonić albo wysłać zgłoszenie przez formularz. Na tej stronie demonstracyjnej numer i formularz nie łączą z prawdziwą firmą.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="obszar" class="section bg-white" aria-labelledby="obszar-title">
+      <div class="container-page grid items-center gap-10 lg:grid-cols-2">
+        <div>
+          <p class="section-kicker">Obszar działania</p>
+          <h2 id="obszar-title" class="section-title">Kraków i ościenne gminy</h2>
+          <p class="section-lead">Przykładowy zasięg dojazdów. Na stronie klienta wpiszemy rzeczywisty rejon i czas dojazdu.</p>
+          <ul class="mt-8 flex flex-wrap gap-2">
+            <li class="area-pill">Stare Miasto</li>
+            <li class="area-pill">Krowodrza</li>
+            <li class="area-pill">Podgórze</li>
+            <li class="area-pill">Nowa Huta</li>
+            <li class="area-pill">Dębniki</li>
+            <li class="area-pill">Zwierzyniec</li>
+            <li class="area-pill">Bronowice</li>
+            <li class="area-pill">Czyżyny</li>
+            <li class="area-pill">Wieliczka</li>
+            <li class="area-pill">Skawina</li>
+            <li class="area-pill">Niepołomice</li>
+            <li class="area-pill">Zabierzów</li>
+            <li class="area-pill">Zielonki</li>
+            <li class="area-pill">Mogilany</li>
+            <li class="area-pill">Liszki</li>
+            <li class="area-pill">Michałowice</li>
+          </ul>
+        </div>
+        <div class="card bg-water-50 p-4 sm:p-6">
+          <svg viewBox="0 0 400 340" class="h-auto w-full" role="img" aria-labelledby="map-title map-desc">
+            <title id="map-title">Schemat obszaru działania wokół Krakowa</title>
+            <desc id="map-desc">Uproszczony, autorski schemat: Kraków w centrum oraz okoliczne miejscowości Wieliczka, Skawina, Niepołomice, Zabierzów, Zielonki i Mogilany. To nie jest prawdziwa mapa.</desc>
+            <rect width="400" height="340" rx="16" fill="#E7F6F7"/>
+            <path d="M40 40 C120 70, 90 140, 160 150 S250 80, 330 120 S380 240, 300 260 S180 300, 90 250 S20 140, 40 40 Z" fill="#C5EAED"/>
+            <path d="M20 210 C90 190, 140 230, 200 200 S300 150, 390 180" fill="none" stroke="#1B8B96" stroke-width="8" stroke-linecap="round" opacity="0.55"/>
+            <circle cx="200" cy="170" r="28" fill="#0C242E"/>
+            <circle cx="200" cy="170" r="12" fill="#F5B422"/>
+            <text x="200" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#07151C">Kraków</text>
+            <circle cx="300" cy="210" r="8" fill="#14737D"/>
+            <text x="318" y="215" font-size="12" fill="#0C242E">Wieliczka</text>
+            <circle cx="120" cy="230" r="8" fill="#14737D"/>
+            <text x="70" y="252" font-size="12" fill="#0C242E">Skawina</text>
+            <circle cx="330" cy="150" r="8" fill="#14737D"/>
+            <text x="300" y="136" font-size="12" fill="#0C242E">Niepołomice</text>
+            <circle cx="110" cy="120" r="8" fill="#14737D"/>
+            <text x="40" y="110" font-size="12" fill="#0C242E">Zabierzów</text>
+            <circle cx="200" cy="80" r="8" fill="#14737D"/>
+            <text x="214" y="76" font-size="12" fill="#0C242E">Zielonki</text>
+            <circle cx="170" cy="280" r="8" fill="#14737D"/>
+            <text x="184" y="285" font-size="12" fill="#0C242E">Mogilany</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="kontakt" class="section" aria-labelledby="kontakt-title">
+      <div class="container-page grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <p class="section-kicker">Kontakt</p>
+          <h2 id="kontakt-title" class="section-title">Napisz lub zadzwoń</h2>
+          <p class="section-lead">Formularz działa tylko po stronie przeglądarki: sprawdza pola i pokazuje potwierdzenie, ale niczego nie wysyła.</p>
+
+          <form id="kontakt-form" class="card mt-8" novalidate>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="sm:col-span-1">
+                <label for="name" class="text-sm font-semibold text-ink-900">Imię i nazwisko <span class="text-red-700">*</span></label>
+                <input class="input" type="text" id="name" name="name" autocomplete="name" required minlength="2">
+                <p id="name-error" class="mt-1 hidden text-sm text-red-700" role="alert"></p>
+              </div>
+              <div>
+                <label for="phone" class="text-sm font-semibold text-ink-900">Telefon <span class="text-red-700">*</span></label>
+                <input class="input" type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" required placeholder="000 000 000">
+                <p id="phone-error" class="mt-1 hidden text-sm text-red-700" role="alert"></p>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="email" class="text-sm font-semibold text-ink-900">E-mail (opcjonalnie)</label>
+                <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="demo@example.com">
+                <p id="email-error" class="mt-1 hidden text-sm text-red-700" role="alert"></p>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="service" class="text-sm font-semibold text-ink-900">Rodzaj zgłoszenia</label>
+                <select class="input" id="service" name="service">
+                  <option value="awaria">Awaria</option>
+                  <option value="wycena">Wycena instalacji</option>
+                  <option value="montaz">Montaż / wymiana</option>
+                  <option value="przeglad">Przegląd</option>
+                  <option value="inne">Inne</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="message" class="text-sm font-semibold text-ink-900">Wiadomość <span class="text-red-700">*</span></label>
+                <textarea class="input min-h-[8.5rem] resize-y" id="message" name="message" required minlength="10" placeholder="Opisz, co się dzieje i gdzie w Krakowie lub okolicach."></textarea>
+                <p id="message-error" class="mt-1 hidden text-sm text-red-700" role="alert"></p>
+              </div>
+            </div>
+            <p class="mt-4 text-sm text-ink-600">Pola oznaczone gwiazdką są wymagane. To formularz demonstracyjny — wiadomość nie jest wysyłana i nie jest nigdzie zapisywana.</p>
+            <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <button type="submit" class="btn-primary min-h-12">Wyślij zapytanie</button>
+            </div>
+            <div id="form-status" class="mt-4 hidden rounded-xl px-4 py-3 text-sm ring-1 ring-inset" role="status" tabindex="-1"></div>
+          </form>
+        </div>
+
+        <aside class="lg:pt-[6.5rem]" aria-label="Dane kontaktowe przykładowe">
+          <div class="card bg-ink-900 text-sand-50">
+            <h3 class="text-lg font-semibold text-white">Dane przykładowe</h3>
+            <p class="mt-2 text-sm text-ink-100">Nie łączą z prawdziwą firmą ani osobą.</p>
+            <dl class="mt-6 space-y-4">
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-sun-200">Telefon</dt>
+                <dd class="mt-1 text-xl font-bold text-white"><a class="hover:underline" href="tel:000000000">000 000 000</a></dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-sun-200">E-mail</dt>
+                <dd class="mt-1"><a class="hover:underline" href="mailto:demo@example.com">demo@example.com</a></dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-sun-200">Adres</dt>
+                <dd class="mt-1">ul. Demonstracyjna 1<br>30-000 Kraków</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-sun-200">Godziny (przykładowe)</dt>
+                <dd class="mt-1">Pon–pt 7:00–20:00<br>Sob 8:00–14:00<br>Awarie: całodobowo</dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-ink-950 text-ink-100">
+    <div class="container-page grid gap-8 py-12 md:grid-cols-3">
+      <div>
+        <p class="text-lg font-bold text-white">HydroFix Kraków</p>
+        <p class="mt-2 text-sm">Strona demonstracyjna — firma fikcyjna. Powstała jako przykładowa wizytówka do ofert na małe strony www.</p>
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-white">Kontakt przykładowy</p>
+        <p class="mt-2 text-sm">tel. 000 000 000<br>demo@example.com<br>ul. Demonstracyjna 1, 30-000 Kraków</p>
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-white">Na stronie</p>
+        <ul class="mt-2 space-y-1 text-sm">
+          <li><a class="hover:text-white hover:underline" href="#uslugi">Usługi</a></li>
+          <li><a class="hover:text-white hover:underline" href="#cennik">Cennik</a></li>
+          <li><a class="hover:text-white hover:underline" href="#kontakt">Kontakt</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-white/10 py-4 text-center text-xs text-ink-400">
+      © 2026 HydroFix Kraków — strona demonstracyjna, wszystkie dane są fikcyjne.
+    </div>
+  </footer>
+
+  <a href="tel:000000000" class="fixed bottom-0 left-0 right-0 z-40 flex min-h-14 items-center justify-center gap-2 bg-sun-400 px-4 text-base font-bold text-ink-950 shadow-[0_-6px_20px_rgba(7,21,28,0.2)] md:hidden">
+    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 6.5c1.5 6 6 10.5 12 12l2.5-2.5a1.5 1.5 0 0 1 1.6-.35l3 .9A1.5 1.5 0 0 1 24 18v3A2 2 0 0 1 21.5 23C10.5 23 1 13.5 1 2.5A2 2 0 0 1 3 0h3a1.5 1.5 0 0 1 1.45 1.1l.9 3a1.5 1.5 0 0 1-.35 1.6z"/>
+    </svg>
+    Zadzwoń 000 000 000
+  </a>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>
