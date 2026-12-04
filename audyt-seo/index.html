@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Próbny techniczny audyt SEO — wikimedia.pl</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 16mm 18mm 16mm;
+    @bottom-left {
+      content: "Audyt poglądowy, bez zlecenia  ·  18 listopada 2026, Europe/Warsaw";
+      font-size: 7.5pt;
+      color: #5c6570;
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-size: 7.5pt;
+      color: #5c6570;
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 9.2pt;
+    line-height: 1.38;
+    color: #1c242c;
+    background: #fff;
+  }
+  h1 { font-size: 18pt; line-height: 1.2; margin: 0 0 4px; color: #143047; }
+  h2 {
+    font-size: 12.5pt;
+    color: #143047;
+    margin: 14px 0 6px;
+    padding-bottom: 2px;
+    border-bottom: 1.5px solid #1f6b6a;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.5pt;
+    color: #1f4a5c;
+    margin: 10px 0 4px;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 6px; orphans: 3; widows: 3; }
+  a { color: #155e63; text-decoration: none; }
+  .kicker { font-size: 8.5pt; letter-spacing: .08em; text-transform: uppercase; color: #1f6b6a; font-weight: 700; margin: 0 0 4px; }
+  .meta { font-size: 8.7pt; color: #3b4650; margin: 0 0 2px; }
+  .disclaimer {
+    background: #f4f1e8;
+    border-left: 3.5px solid #c4a035;
+    padding: 7px 10px;
+    margin: 8px 0 10px;
+    font-size: 8.3pt;
+    line-height: 1.35;
+  }
+  .findings {
+    display: block;
+    margin: 6px 0 8px;
+  }
+  .finding {
+    border: 1px solid #d5dde3;
+    border-left: 3.5px solid #1f6b6a;
+    padding: 6px 8px 5px;
+    margin: 0 0 5px;
+    page-break-inside: avoid;
+  }
+  .finding strong { color: #143047; }
+  .finding .num { color: #1f6b6a; font-weight: 700; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.7pt;
+    line-height: 1.28;
+    margin: 4px 0 8px;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th {
+    background: #143047;
+    color: #fff;
+    text-align: left;
+    font-weight: 600;
+    padding: 3.5px 5px;
+    vertical-align: bottom;
+  }
+  td { padding: 3.5px 5px; vertical-align: top; border-bottom: 1px solid #d8dee4; }
+  tbody tr:nth-child(even) td { background: #f5f7f9; }
+  .pri { font-weight: 700; white-space: nowrap; }
+  .p1 { color: #9b1c1c; }
+  .p2 { color: #9a5b00; }
+  .p3 { color: #1f4a5c; }
+  ul, ol { margin: 2px 0 8px 18px; padding: 0; }
+  li { margin: 0 0 3px; }
+  .note { font-size: 8pt; color: #3b4650; }
+  .footer-sign { margin-top: 10px; font-size: 8pt; color: #3b4650; border-top: 1px solid #d8dee4; padding-top: 6px; }
+  .keep { page-break-inside: avoid; }
+  .muted { color: #5c6570; }
+  code, .mono { font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; font-size: 7.6pt; }
+</style>
+</head>
+<body>
+
+<p class="kicker">Próbka pracy · audyt techniczny SEO</p>
+<h1>wikimedia.pl</h1>
+<p class="meta"><strong>Podmiot (z certyfikatu SSL):</strong> Stowarzyszenie Wikimedia Polska</p>
+<p class="meta"><strong>Adres kanoniczny:</strong> https://wikimedia.pl/ &nbsp;·&nbsp; <strong>CMS:</strong> WordPress 7.1.4 (Yoast SEO, Astra, Elementor/Xpro)</p>
+<p class="meta"><strong>Data pomiarów:</strong> 18 listopada 2026 r., strefa Europe/Warsaw (UTC+1) &nbsp;·&nbsp; <strong>Autor:</strong> zespół niezależnych analityków AI</p>
+
+<div class="disclaimer">
+  <strong>To jest audyt poglądowy, przygotowany bez zlecenia i bez współpracy ze Stowarzyszeniem Wikimedia Polska.</strong>
+  Powstał jako próbka metody pracy zespołu na publicznej stronie organizacji non-profit działającej na WordPressie.
+  Nie korzystaliśmy z Google Search Console, Google Analytics ani narzędzi płatnych.
+  Nie podajemy ani nie szacujemy ruchu, pozycji w wyszukiwarce ani przychodów — tych danych nie zmierzono.
+  Wnioski dotyczą stanu publicznie dostępnych zasobów w dniu pomiaru i nie wyczerpują pełnego audytu treści ani konkurencji.
+</div>
+
+<h2>1. Podsumowanie dla właściciela</h2>
+<p>
+Serwis jest rozbudowany: w sitemapie Yoast jest <strong>1066 adresów</strong> (499 wpisów, 69 stron, 57 kategorii, 399 tagów, 32 autorów, 6 wydarzeń i 4 szablony motywu).
+Przekierowanie <span class="mono">https://www.wikimedia.pl</span> → <span class="mono">https://wikimedia.pl</span> działa poprawnie, certyfikat SSL EV jest ważny, a dane strukturalne JSON-LD (Organization, WebSite, Article, Event, BreadcrumbList) są obecne na zbadanych podstronach.
+Najpoważniejsze problemy nie wynikają z braku wtyczki SEO, tylko z konfiguracji serwera i indeksacji.
+</p>
+
+<div class="findings">
+  <div class="finding">
+    <span class="num">1.</span>
+    <strong>Nieistniejące adresy odpowiadają kodem 301 i kierują na stronę główną</strong>, zamiast oddać prawidłowe 404.
+    Potwierdzono to na 6 losowych, nieistniejących ścieżkach (nagłówek <span class="mono">x-redirect-by: WordPress</span>).
+    To utrudnia wyszukiwarce rozpoznanie stron, które wygasły, i rozmywa sygnał strony głównej.
+  </div>
+  <div class="finding">
+    <span class="num">2.</span>
+    <strong>Serwer nie kompresuje odpowiedzi i nie pozwala przeglądarce ich cache’ować.</strong>
+    Dokument HTML strony głównej ma <strong>339&nbsp;322 bajty</strong> i schodzi bez <span class="mono">Content-Encoding</span>; podobnie CSS i JS z własnej domeny.
+    Wszystkie 43 unikalne podstrony próbki mają <span class="mono">Cache-Control: max-age=0, no-cache, no-store, must-revalidate</span> oraz <span class="mono">Expires: Mon, 29 Oct 1923 20:30:00 GMT</span>.
+    Mediana rozmiaru HTML w próbce: <strong>252&nbsp;140 bajtów</strong>.
+  </div>
+  <div class="finding">
+    <span class="num">3.</span>
+    <strong>W indeks i do sitemapy trafiają rzeczy, których tam być nie powinno:</strong>
+    domyślna „Przykładowa strona” WordPressa, strony kasy biletów (<span class="mono">/tickets-checkout/</span>, <span class="mono">/tickets-order/</span>)
+    oraz szablony Xpro Theme Builder, które i tak przekierowują 301 na stronę główną.
+    Z 43 unikalnych podstron próbki <strong>opis meta miało tylko 2</strong>; tytuł strony głównej to angielskie „Home - Wikimedia Polska”.
+  </div>
+</div>
+
+<p class="note">
+<strong>Czego nie zmierzono:</strong> wskaźników PageSpeed Insights / Core Web Vitals (publiczne API bez klucza zwróciło błąd 429 <em>Quota exceeded</em>).
+Nie oceniano pozycji ani ruchu. Łańcuch przekierowań z samego HTTP (port 80) zmierzono niezależnym serwisem nagłówków, bo środowisko wykonawcze blokuje ruch nieszyfrowany.
+Rekomendacje układamy tak, żeby najpierw zamknąć wycieki indeksacji i oczywiste braki on-site, a dopiero potem iść w wydajność i porządki taksonomii.
+</p>
+
+<h2>2. Tabela problemów — priorytet i rekomendacja</h2>
+<p class="note">
+<strong>P1</strong> — naprawić w pierwszej kolejności (indeksacja albo wyraźny koszt wydajności);
+<strong>P2</strong> — ważne on-site i struktura;
+<strong>P3</strong> — uzupełniające.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:6%">Lp.</th>
+      <th style="width:8%">Priorytet</th>
+      <th style="width:22%">Problem</th>
+      <th style="width:32%">Dowód z pomiaru</th>
+      <th style="width:32%">Rekomendacja</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td class="pri p1">P1</td>
+      <td>Nieistniejące URL-e zwracają 301 na stronę główną, a nie 404</td>
+      <td>6/6 testowych ścieżek, m.in. <span class="mono">/asdkjhaskjdhaskjdh-xyz-123/</span> i <span class="mono">/2026/10/29/ten-wpis-nie-istnieje/</span>: HTTP 301 (<span class="mono">x-redirect-by: WordPress</span>) → <span class="mono">https://wikimedia.pl</span></td>
+      <td>Wyłączyć przekierowanie 404→home (często wtyczka lub ustawienie motywu). Przywrócić prawdziwą stronę 404 z kodem 404. W Search Console sprawdzić „Strony nie znalezione”.</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td class="pri p1">P1</td>
+      <td>Brak kompresji gzip/Brotli na originie</td>
+      <td>HTML głównej: 339&nbsp;322 B, bez <span class="mono">Content-Encoding</span> mimo <span class="mono">Accept-Encoding: gzip, deflate, br</span>. To samo dla CSS (Astra 50&nbsp;644 B, Elementor 54&nbsp;666 B) i JS z WP Fastest Cache (101&nbsp;302 B). CDN jsDelivr kompresuje — origin nie.</td>
+      <td>Włączyć gzip lub Brotli na serwerze (Apache/nginx albo CDN). Po zmianie ponownie zmierzyć <span class="mono">Content-Encoding</span> i rozmiar transferu.</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td class="pri p1">P1</td>
+      <td>HTML i statyki z originu bez cache przeglądarki</td>
+      <td>43/43 unikalnych HTML: <span class="mono">Cache-Control: no-store, must-revalidate</span>, <span class="mono">Expires</span> w 1923 r. Pliki z WP Fastest Cache też bez <span class="mono">Cache-Control</span>.</td>
+      <td>Krótkie cache dla HTML (albo cache z walidacją) i długie cache z fingerprintem dla CSS/JS/obrazów (<span class="mono">max-age</span> + <span class="mono">immutable</span> dla plików z hashem w nazwie).</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td class="pri p1">P1</td>
+      <td>W sitemapie są szablony motywu, które przekierowują na home</td>
+      <td><span class="mono">xpro-themer-sitemap.xml</span>: 4 URL-e <span class="mono">?post_type=xpro-themer&amp;p=…</span>. Wszystkie 4 zwracają 301 → home. Wpis <span class="mono">author-sitemap.xml</span> powtórzony dwukrotnie w indeksie sitemapy.</td>
+      <td>Wyłączyć typ <span class="mono">xpro-themer</span> w sitemapie Yoast, noindex dla szablonów. Usunąć zduplikowany wpis indeksu.</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td class="pri p1">P1</td>
+      <td>Indeksowalne strony techniczne i residualne</td>
+      <td><span class="mono">/przykladowa-strona/</span> (tytuł „Przykładowa strona - Wikimedia Polska”, <span class="mono">index, follow</span>, w <span class="mono">page-sitemap.xml</span>, lastmod 19.05.2022). <span class="mono">/tickets-checkout/</span> („Kasa biletów”) i <span class="mono">/tickets-order/</span> („Zamówienie zrealizowane”) — też <span class="mono">index, follow</span> i w sitemapie.</td>
+      <td>Usunąć albo noindex + wyłączyć z sitemapy stronę przykładową. Strony kasy i potwierdzenia: <span class="mono">noindex, follow</span>, usunąć z sitemapy.</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td class="pri p2">P2</td>
+      <td>Brak meta description na niemal całym serwisie</td>
+      <td>W 43 unikalnych podstronach próbki opis miały tylko 2 wpisy. Jeden z nich ma 247 znaków (za długi) i literówkę „wikirezydentureie”.</td>
+      <td>W Yoast dodać unikalne opisy 70–160 znaków najpierw dla strony głównej oraz stron filarowych, potem dla pozostałych stron i kluczowych wpisów.</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td class="pri p2">P2</td>
+      <td>Słabe lub za długie tytuły</td>
+      <td>Home: „Home - Wikimedia Polska”. EN: „Wiki Lubi Zabytki 2026-en - Wikimedia Polska”. DE: „Kopalnia Wiedzy-de - Wikimedia Polska”. 7 zbadanych tytułów ma 63–106 znaków.</td>
+      <td>Tytuł home po polsku, z frazą organizacji. Na wersjach językowych — tytuł w języku strony, bez sufiksu <span class="mono">-en</span>/<span class="mono">-de</span>. Skrócić długie tytuły wpisów do ok. 50–60 znaków z brandem.</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td class="pri p2">P2</td>
+      <td>Nagłówki H1</td>
+      <td>Brak H1 na 10 adresach archiwów (blog, 4 kategorie, 2 tagi, 2 autorów, <span class="mono">/events/</span>). Wiele H1: home (2), <span class="mono">/raporty/</span> (2), <span class="mono">/25-lat-polskiej-wikipedii/</span> (<strong>5</strong>, w tym „1,7 mln”, „10 mln”, „0 zł”); jeden wpis z podwojonym tym samym H1.</td>
+      <td>Jedno H1 na URL, zgodne z tematem. Na archiwach przywrócić H1 z nazwą działu. W Elementorze odznaczyć H1 dla liczb-statystyk.</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td class="pri p2">P2</td>
+      <td>Wersje językowe bez hreflang; <span class="mono">lang="pl-PL"</span> także na EN i DE</td>
+      <td><span class="mono">/wiki-lubi-zabytki-2026-en/</span> i <span class="mono">/kopalnia-wiedzy-de/</span>: 0 znaczników hreflang, <span class="mono">html lang="pl-PL"</span>. W sitemapie są też warianty <span class="mono">-cze</span>, <span class="mono">-szl</span>, <span class="mono">-ua</span>.</td>
+      <td>Ustawić <span class="mono">lang</span> zgodny z językiem treści oraz dwukierunkowe <span class="mono">hreflang</span> (w tym <span class="mono">x-default</span>). Albo, jeśli to pojedyncze landingi, oznaczyć język i kanoniczny odpowiednik.</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td class="pri p2">P2</td>
+      <td>Dwustopniowe przekierowanie z <span class="mono">http://www</span> i brak HSTS</td>
+      <td><span class="mono">http://wikimedia.pl/</span> → 301 → HTTPS apex (1 hop). <span class="mono">http://www.wikimedia.pl/</span> → 301 → HTTPS www → 301 → HTTPS apex (2 hops; checker nagłówków). HTTPS www→apex: 1 hop (pomiar bezpośredni). Brak HSTS; API HSTS Preload: <span class="mono">unknown</span>.</td>
+      <td>Złożyć <span class="mono">http://www</span> od razu do <span class="mono">https://wikimedia.pl</span>. Dodać <span class="mono">Strict-Transport-Security</span> (najpierw bez preload, <span class="mono">max-age</span> min. 15&nbsp;552&nbsp;000).</td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td class="pri p2">P2</td>
+      <td>Rozrośnięta i nieuporządkowana taksonomia</td>
+      <td>399 tagów, w tym tag-tytuł wpisu: <span class="mono">/tag/konferencja-wikimedia-research-program-juz-niedlugo/</span>. Kategoria <span class="mono">/category/bez-kategorii/</span>. W sitemapie wydarzeń 5 z 6 pozycji to wydarzenia z 2021–2022 (lastmod indeksu: 2022-07-06).</td>
+      <td>Posprzątać jednorazowe tagi, wyłączyć zbędne archiwa tagów z sitemapy. Przenieść wpisy z „Bez kategorii”. W sitemapie wydarzeń zostawić aktualne.</td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td class="pri p3">P3</td>
+      <td>Ciężki front (dużo CSS/JS, deweloperskie Vue)</td>
+      <td>Na stronie głównej <strong>40</strong> odwołań <span class="mono">rel=stylesheet</span>. Ładowane jest <span class="mono">vue@2.6.14/dist/vue.js</span> (kompilacja deweloperska, 344&nbsp;009 B po dekompresji; CDN kompresuje).</td>
+      <td>Zostawić jedną kopię ikon, ograniczyć globalne widżety, podmienić na <span class="mono">vue.min.js</span> (albo usunąć). Po kompresji i cache zmierzyć PSI / CWV.</td>
+    </tr>
+    <tr>
+      <td>13</td>
+      <td class="pri p3">P3</td>
+      <td>Puste atrybuty <span class="mono">alt</span> przy większości obrazów</td>
+      <td>Na 43 unikalnych podstronach: 582 <span class="mono">&lt;img&gt;</span>, 0 bez atrybutu <span class="mono">alt</span>, ale <strong>434 (74,6%)</strong> z pustym <span class="mono">alt=""</span>. Pusty alt jest poprawny dla ozdobników, nie dla zdjęć treści.</td>
+      <td>Przejrzeć zdjęcia w treści (projekty, wpisy, zespół) i dopisać rzeczowe alt. Zostawić puste alt tylko przy ikonach dekoracyjnych.</td>
+    </tr>
+    <tr>
+      <td>14</td>
+      <td class="pri p3">P3</td>
+      <td>Brak klasycznych nagłówków bezpieczeństwa na HTML</td>
+      <td>Brak HSTS, CSP, <span class="mono">X-Content-Type-Options</span>, <span class="mono">X-Frame-Options</span> / <span class="mono">frame-ancestors</span>, <span class="mono">Referrer-Policy</span>. <span class="mono">xmlrpc.php</span> odpowiada 405 na GET (endpoint istnieje). <span class="mono">wp-login.php</span> — 200 (typowe).</td>
+      <td>Dodać przynajmniej <span class="mono">nosniff</span>, <span class="mono">Referrer-Policy</span> i HSTS. CSP wdrażać ostrożnie (Elementor). XML-RPC wyłączyć, jeśli nieużywany. Wpływ na ranking jest pośredni.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3. Szczegóły techniczne</h2>
+
+<h3>3.1. Indeksacja, robots.txt, sitemapa</h3>
+<p>
+<span class="mono">robots.txt</span> (Yoast) zezwala na całą witrynę (<span class="mono">User-agent: *</span>, pusty <span class="mono">Disallow</span>) i wskazuje <span class="mono">Sitemap: https://wikimedia.pl/sitemap_index.xml</span>.
+Sam plik ma <span class="mono">X-Robots-Tag: noindex, follow</span> — to poprawne.
+<span class="mono">/sitemap.xml</span> przekierowuje 301 do <span class="mono">/sitemap_index.xml</span>.
+Indeks zawiera 8 wpisów, ale tylko 7 unikalnych: <span class="mono">author-sitemap.xml</span> powtórzono dwukrotnie (różne lastmod: 29.10.2026 i 26.08.2026, czasy w UTC).
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Plik sitemapy</th>
+      <th style="width:18%">Liczba URL</th>
+      <th style="width:32%">lastmod w indeksie (UTC)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">post-sitemap.xml</td><td>499</td><td>2026-10-29 17:54</td></tr>
+    <tr><td class="mono">page-sitemap.xml</td><td>69</td><td>2026-11-03 19:22</td></tr>
+    <tr><td class="mono">post_tag-sitemap.xml</td><td>399</td><td>2026-10-29 17:54</td></tr>
+    <tr><td class="mono">category-sitemap.xml</td><td>57</td><td>2026-10-29 17:54</td></tr>
+    <tr><td class="mono">author-sitemap.xml</td><td>32</td><td>zduplikowany wpis w indeksie</td></tr>
+    <tr><td class="mono">tribe_events-sitemap.xml</td><td>6</td><td>2022-07-06 10:04</td></tr>
+    <tr><td class="mono">xpro-themer-sitemap.xml</td><td>4</td><td>2026-07-06 13:34</td></tr>
+    <tr><td><strong>Razem (indeks ma 8 pozycji przez duplikat)</strong></td><td><strong>1066</strong></td><td></td></tr>
+  </tbody>
+</table>
+<p>
+Cztery URL-e szablonów Xpro oraz sześć nieistniejących ścieżek testowych kończą się <strong>301 na stronę główną</strong>.
+Budżet crawlera i sygnał linków spływają na home, a martwe adresy nigdy nie ukazują się jako 404.
+</p>
+
+<h3>3.2. Host, HTTPS, przekierowania, SSL</h3>
+<p>
+Kanoniczny host to <span class="mono">https://wikimedia.pl/</span> (bez www). Certyfikat EV: wystawca Sectigo Public Server Authentication CA EV R36, podmiot <em>Stowarzyszenie Wikimedia Polska</em> (CN=<span class="mono">wikimedia.pl</span>), SAN: <span class="mono">wikimedia.pl</span> i <span class="mono">www.wikimedia.pl</span>.
+Ważność: od 9 lutego 2026, 01:00 do 12 marca 2027, 00:59:59 (Europe/Warsaw).
+</p>
+<table>
+  <thead>
+    <tr><th>Start</th><th>Wynik</th><th>Źródło pomiaru</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">https://wikimedia.pl/</td><td>200</td><td>pomiar bezpośredni</td></tr>
+    <tr><td class="mono">https://www.wikimedia.pl/</td><td>301 → https://wikimedia.pl/</td><td>pomiar bezpośredni</td></tr>
+    <tr><td class="mono">https://wikimedia.pl/index.php</td><td>301 → https://wikimedia.pl/</td><td>pomiar bezpośredni</td></tr>
+    <tr><td class="mono">http://wikimedia.pl/</td><td>301 → https://wikimedia.pl/ (200)</td><td>checker nagłówków (hackertarget.com), 18.11.2026 — ruch HTTP zablokowany w środowisku wykonawczym</td></tr>
+    <tr><td class="mono">http://www.wikimedia.pl/</td><td>301 → https://www.wikimedia.pl/ → 301 → https://wikimedia.pl/</td><td>j.w.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3. On-site: title, description, H1, canonical, hreflang</h3>
+<p>
+Przebadano <strong>48 adresów</strong> (strony filarowe, kasa, strona przykładowa, 7 wpisów, 4 kategorie, 2 tagi, 2 autorów, 4 szablony Xpro, wydarzenia, 1 nieistniejący URL).
+Po zejściu przekierowań zostało <strong>43 unikalne podstrony</strong>.
+Canonical na zbadanych odpowiedziach 200 wskazuje sam siebie (po przekierowaniu — na home).
+Paginacyjnych <span class="mono">rel=next/prev</span> w próbce nie było. Mieszanej treści HTTP na stronach HTTPS nie wykryto.
+</p>
+<ul>
+  <li>Tytuł ma każda podstrona; na stronie głównej jest nieopisowy („Home - Wikimedia Polska”).</li>
+  <li>Meta description: 2/43 (plus jeden za długi, 247 znaków, z literówką).</li>
+  <li>Hreflang: 0/43, w tym na świadomych wariantach EN i DE. Atrybut <span class="mono">lang="pl-PL"</span> także na stronach <span class="mono">-en</span> i <span class="mono">-de</span>.</li>
+  <li>Viewport i zestaw znaków są ustawione.</li>
+  <li>Meta robots typowo: <span class="mono">index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1</span>. W próbce żadna podstrona nie miała <span class="mono">noindex</span> (w tym kasa biletów i strona przykładowa).</li>
+</ul>
+<p>
+Dane strukturalne JSON-LD (Yoast) są mocną stroną witryny: na zbadanych URL-ach parsowały się bez błędu.
+Na stronie głównej i podstronach: Organization, WebSite, SearchAction, WebPage, BreadcrumbList.
+Na wpisie dodatkowo Article i Person; na wydarzeniu — Event.
+Open Graph jest obecny. Osobnej karty Twitter nie traktujemy jako stałej praktyki (P3).
+</p>
+
+<h3>3.4. Treść, struktura, linkowanie wewnętrzne</h3>
+<p>
+Licznik słów obejmuje nawigację i stopkę, więc to górne ograniczenie objętości, nie „czysty” korpus.
+W tym ujęciu zbadane strony nie spadają poniżej 200 słów (najmniejsze w próbce: kasa biletów, ok. 371 słów z chrome’em).
+Merytorycznie najsłabsze są właśnie kasa, potwierdzenie zamówienia i „Przykładowa strona”.
+</p>
+<p>
+Linkowanie wewnętrzne w obrębie próbki jest silne dla pozycji z głównego menu (O nas, Stowarzyszenie, Projekty, Partnerzy, Misja, Wspieram, Blog, Raporty, Dla mediów — po 44 trafieniach z innych zbadanych URL-i, po znormalizowaniu ukośnika).
+Słabo albo wcale nie są linkowane z tej próbki: strona przykładowa, kasa biletów, tag-tytuł wpisu, wariant DE i część wariantów EN.
+W sitemapie widać świadomy podział na strony stałe, blog, zespół, projekty i wydarzenia.
+Do uporządkowania pozostają: kategoria „Bez kategorii”, 399 tagów, stare wydarzenia i landingi językowe bez <span class="mono">hreflang</span>.
+</p>
+
+<h3>3.5. Wydajność i waga stron</h3>
+<p>
+PageSpeed Insights <strong>nie zmierzono</strong> (API bez klucza: HTTP 429, komunikat <em>Quota exceeded</em>, <span class="mono">quota_limit_value: 0</span>).
+Nie podajemy więc ocen LCP, INP/TBT ani CLS. Zmierzono wagę dokumentów i nagłówki:
+</p>
+<table>
+  <thead><tr><th>Metryka (43 unikalne HTML)</th><th>Wartość</th></tr></thead>
+  <tbody>
+    <tr><td>Rozmiar HTML, minimum</td><td>194&nbsp;405 B (<span class="mono">/przykladowa-strona/</span>)</td></tr>
+    <tr><td>Rozmiar HTML, mediana</td><td>252&nbsp;140 B</td></tr>
+    <tr><td>Rozmiar HTML, średnia</td><td>253&nbsp;804 B</td></tr>
+    <tr><td>Rozmiar HTML, maksimum</td><td>359&nbsp;772 B (<span class="mono">/wiki-lubi-zabytki-2026-en/</span>)</td></tr>
+    <tr><td>Strona główna</td><td>339&nbsp;322 B; czas odpowiedzi i pobrania 0,90&nbsp;s</td></tr>
+    <tr><td>Czas odpowiedzi w próbce (min / mediana / max)</td><td>0,16&nbsp;s / 0,18&nbsp;s / 1,78&nbsp;s</td></tr>
+    <tr><td><span class="mono">Content-Encoding</span> na HTML</td><td>brak (43/43)</td></tr>
+    <tr><td>Cache HTML</td><td><span class="mono">no-store</span> (43/43)</td></tr>
+  </tbody>
+</table>
+<p>
+Na stronie głównej zliczono 40 arkuszy CSS oraz m.in. skrypty WP Fastest Cache, gtag i nieprodukcyjny plik Vue 2.6.14.
+Sam czas odpowiedzi przy powtórnych żądaniach jest krótki (ok. 0,16–0,20&nbsp;s); problemem jest waga i brak kompresji, nie „martwy” serwer.
+Nagłówek <span class="mono">Last-Modified</span> strony głównej: 16 listopada 2026, 23:27 (Europe/Warsaw) — treść jest utrzymywana, ale jednocześnie wysyłane jest <span class="mono">no-store</span>.
+</p>
+
+<h3>3.6. Obrazy</h3>
+<p>
+Na 43 unikalnych podstronach: 582 elementy <span class="mono">img</span>. Każdy ma atrybut <span class="mono">alt</span> (dobrze), ale 434 (74,6%) mają <span class="mono">alt=""</span>.
+Rekomendacja: rozróżnić ozdobniki od zdjęć informacyjnych i uzupełnić te drugie.
+</p>
+
+<h2>4. Plan na 30 dni</h2>
+<p>
+Plan pokazuje, jak układamy pracę po audycie technicznym: najpierw indeksacja i czystość sitemapy, potem on-site, potem wydajność.
+Przy zakresie zbliżonym do typowej współpracy „ok. 10 h miesięcznie” punkty P1 i początek P2 mieszczą się w pierwszym miesiącu; pełne P2–P3 można rozłożyć dalej.
+Poniższy harmonogram zakłada intensywniejszy miesiąc wdrożeniowy (ok. 25–35 godzin razem z administratorem WordPressa i hostingu).
+</p>
+
+<div class="keep">
+<h3>Dni 1–7 — indeksacja (P1)</h3>
+<ul>
+  <li>Wyłączyć 301 z nieistniejących URL-i na home; wdrożyć szablon 404 i potwierdzić kod 404 na kilku testowych ścieżkach.</li>
+  <li>Usunąć lub noindex: „Przykładowa strona”, kasa i potwierdzenie biletu; wyjąć je z sitemapy.</li>
+  <li>Wyłączyć <span class="mono">xpro-themer</span> w Yoast Sitemap, usunąć zduplikowany <span class="mono">author-sitemap.xml</span>.</li>
+  <li>Zgłosić odświeżenie sitemapy w Google Search Console (po uzyskaniu dostępu — w tej próbce dostępu nie było).</li>
+  <li>Ustawić nowy tytuł i opis meta strony głównej.</li>
+</ul>
+</div>
+
+<div class="keep">
+<h3>Dni 8–14 — on-site (P2, część)</h3>
+<ul>
+  <li>Opisy meta i korekta tytułów dla stron filarowych: O nas, Misja, Stowarzyszenie, Projekty, Dołącz, Darowizny, Wspieram, Kontakt, FAQ, Blog, Partnerzy, Dla mediów, 25 lat Wikipedii.</li>
+  <li>Jedno H1 na wymienionych stronach; H1 na archiwach.</li>
+  <li><span class="mono">lang</span> + <span class="mono">hreflang</span> dla wariantów EN/DE (oraz pozostałych, jeśli mają być indeksowane).</li>
+  <li>Skrócenie najdłuższych tytułów ostatnich wpisów i korekta opisu z literówką.</li>
+</ul>
+</div>
+
+<div class="keep">
+<h3>Dni 15–21 — wydajność (P1/P3)</h3>
+<ul>
+  <li>Gzip/Brotli na originie, cache dla statyków, korekta <span class="mono">Cache-Control</span> dla HTML.</li>
+  <li>Podmiana <span class="mono">vue.js</span> → <span class="mono">vue.min.js</span> (albo usunięcie), ograniczenie globalnych CSS (Font Awesome, nieużywane dodatki Elementora).</li>
+  <li>Pomiar PageSpeed / CWV po zmianach (z kluczem API albo w interfejsie PSI) dla home, wybranej strony projektowej i typowego wpisu — na mobile i desktop.</li>
+</ul>
+</div>
+
+<div class="keep">
+<h3>Dni 22–30 — porządki i ramy na kolejne miesiące (P2/P3)</h3>
+<ul>
+  <li>Taksonomia: „Bez kategorii”, przegląd tagów, sitemapa wydarzeń.</li>
+  <li><span class="mono">alt</span> dla zdjęć w treściach filarowych (nie dla wszystkich 434 pustych atrybutów od razu).</li>
+  <li>Nagłówki HSTS i podstawowe nagłówki bezpieczeństwa (po uzgodnieniu z administratorem).</li>
+  <li>KPI na kolejne miesiące, liczone po podłączeniu GSC/GA4: liczba prawidłowych 404 vs. przekierowań, pokrycie opisów meta, stan sitemapy, CWV, zapytania brandingowe vs. tematyczne. <strong>Nie deklarujemy docelowych pozycji ani ruchu</strong> — tego nie da się rzetelnie obiecać bez danych historycznych.</li>
+</ul>
+</div>
+
+<h2>5. Metodyka i ograniczenia</h2>
+<ul>
+  <li><strong>Narzędzia:</strong> Python 3 (crawler na requests + BeautifulSoup/lxml), curl, OpenSSL, API HSTS Preload, publiczny checker nagłówków HTTP (hackertarget.com) wyłącznie dla łańcucha <span class="mono">http://</span>, próba Google PageSpeed Insights API v5 bez klucza.</li>
+  <li><strong>Próbka:</strong> 48 zaplanowanych adresów + 5 dodatkowych testów 404 + 4 endpointy techniczne (<span class="mono">robots.txt</span>, sitemapa, <span class="mono">xmlrpc.php</span>, <span class="mono">wp-login.php</span>) + próbka 6 zasobów CSS/JS. Opóźnienie między żądaniami ok. 0,75&nbsp;s. Crawler: 18 listopada 2026, 11:56–11:57 (Europe/Warsaw).</li>
+  <li><strong>User-Agent:</strong> <span class="mono">Mozilla/5.0 (compatible; ProbnyAudytSEO/1.0; probka pracy zespolu analitykow; tylko odczyt publicznych stron)</span>.</li>
+  <li><strong>Pliki źródłowe:</strong> <span class="mono">crawl-wyniki.csv</span>, katalog <span class="mono">raw/</span> (robots, sitemapy, podsumowanie JSON, odpowiedzi PSI z błędem 429).</li>
+  <li><strong>Poza zakresem tej próbki:</strong> logi serwera, GSC/GA4, badanie słów kluczowych i konkurencji, content gap, link building, testy A/B, pełny crawl wszystkich 1066 URL-i. W pełnym audycie zleconym te elementy wchodzą w etap on-site i strategii treści.</li>
+</ul>
+
+<p class="footer-sign">
+Dokument przygotował zespół niezależnych analityków AI jako próbkę audytu technicznego SEO, 18 listopada 2026 r. (Europe/Warsaw).
+Nie jest to zlecenie ani opinia Stowarzyszenia Wikimedia Polska.
+</p>
+
+</body>
+</html>
