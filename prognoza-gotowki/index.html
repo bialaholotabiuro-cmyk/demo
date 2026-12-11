@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel właściciela i prognoza gotówki na 13 tygodni — DEMO</title>
+  <meta name="description" content="Demo panelu właściciela firmy transportowej z prognozą gotówki na 13 tygodni. Przykładowe, fikcyjne dane.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f2a43">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f2a43'/%3E%3Cpath d='M6 22l6-7 5 4 9-11' stroke='%23f2b544' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <strong>DEMO — przykładowe, fikcyjne dane. To nie jest wdrożenie u klienta.</strong>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">PT</span>
+      <div>
+        <div class="brand-name">Przykładowy Transport sp. z o.o.</div>
+        <div class="brand-sub">Panel właściciela · prognoza gotówki na 13 tygodni</div>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="today" id="todayLabel"></div>
+      <div class="role-switch" role="group" aria-label="Rola (symulacja)">
+        <span class="role-label">Rola:</span>
+        <button type="button" class="role-btn" data-role="owner" aria-pressed="true">Właściciel</button>
+        <button type="button" class="role-btn" data-role="admin" aria-pressed="false">Administracja</button>
+      </div>
+      <button type="button" class="btn btn-ghost" id="resetBtn">Reset danych demo</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Sekcje">
+    <a href="#panel">Panel</a>
+    <a href="#prognoza">Prognoza 13 tygodni</a>
+    <a href="#zobowiazania">Zobowiązania</a>
+    <a href="#import">Import i planowane pozycje</a>
+    <a href="#transakcje">Transakcje</a>
+  </nav>
+
+  <main>
+    <p class="role-note" id="roleNote" hidden>Widok <strong>Administracja</strong> (symulacja roli w demo): próg alertu jest ukryty, a rejestr zobowiązań tylko do odczytu.</p>
+
+    <!-- PANEL -->
+    <section id="panel" class="section">
+      <div class="cards" id="balanceCards"></div>
+
+      <div class="alert" id="alertBox" role="status" aria-live="polite"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Najbliższe płatności (14 dni)</h2>
+            <span class="muted" id="upcomingSum"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl" id="upcomingTable">
+              <thead><tr><th>Termin</th><th>Opis</th><th>Konto</th><th class="num">Kwota</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="hint">Raty rozliczone transakcją bankową nie są tu pokazywane — zostały już zapłacone i policzone raz w saldzie.</p>
+        </div>
+
+        <div class="card">
+          <h2>Próg bezpieczeństwa</h2>
+          <div id="thresholdOwner">
+            <label for="thresholdInput">Alert, gdy prognozowane saldo łączne spadnie poniżej:</label>
+            <div class="inline">
+              <input type="number" id="thresholdInput" step="1000" min="0" inputmode="numeric">
+              <span>zł</span>
+            </div>
+            <p class="hint">Zmiana przelicza alert i wykres na żywo. Próg jest zapamiętywany w tej przeglądarce.</p>
+          </div>
+          <p id="thresholdAdmin" class="muted" hidden>Próg alertu ustawia właściciel. Sam alert jest widoczny powyżej.</p>
+          <h3 class="sub">Najbliższe planowane wpływy (14 dni)</h3>
+          <ul class="mini-list" id="upcomingInflows"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGNOZA -->
+    <section id="prognoza" class="section">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>Prognoza gotówki na 13 tygodni</h2>
+          <div class="seg" role="group" aria-label="Widok prognozy">
+            <button type="button" class="seg-btn" data-view="week" aria-pressed="true">Tydzień</button>
+            <button type="button" class="seg-btn" data-view="day" aria-pressed="false">Dzień</button>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="chart" aria-label="Wykres prognozowanego salda" role="img"></canvas></div>
+        <p class="hint" id="chartHint"></p>
+        <div class="legend-note">
+          <span><i class="dot plan"></i> plan</span>
+          <span><i class="dot exec"></i> wykonanie (transakcje z wyciągów)</span>
+          <span><i class="dot thr"></i> próg alertu</span>
+        </div>
+        <div class="table-wrap tall">
+          <table class="tbl forecast" id="forecastTable">
+            <thead>
+              <tr>
+                <th rowspan="2" id="periodHead">Tydzień</th>
+                <th colspan="2" class="grp in">Wpływy</th>
+                <th colspan="2" class="grp out">Wydatki</th>
+                <th rowspan="2" class="num">Zmiana netto</th>
+                <th rowspan="2" class="num">Saldo na koniec</th>
+              </tr>
+              <tr>
+                <th class="num">wykonane</th><th class="num">planowane</th>
+                <th class="num">wykonane</th><th class="num">planowane</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint">Bieżący tydzień zaczyna się w poniedziałek, więc zawiera też dni już minione (wykonanie). Planowane pozycje z terminem w przeszłości, które nie zostały rozliczone, są liczone jako zaległe od dziś. Saldo na koniec = saldo otwarcia + wykonanie + plan.</p>
+      </div>
+    </section>
+
+    <!-- ZOBOWIĄZANIA -->
+    <section id="zobowiazania" class="section">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>Rejestr zobowiązań</h2>
+          <span class="muted" id="oblEditNote"></span>
+        </div>
+        <p class="hint">Leasingi, kredyt i pożyczka z harmonogramem rat. Każda rata trafia do prognozy jako planowany wydatek, dopóki nie zostanie powiązana z transakcją bankową. Po powiązaniu rata jest oznaczana jako <strong>rozliczona — liczona raz</strong>: wydatek jest już w saldzie jako wykonana transakcja, więc rata nie jest dodawana drugi raz jako plan.</p>
+        <div id="obligations"></div>
+        <div class="pairing-summary" id="pairingSummary"></div>
+      </div>
+    </section>
+
+    <!-- IMPORT -->
+    <section id="import" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Import wyciągu bankowego (CSV)</h2>
+          <p class="hint">Parsowanie odbywa się w przeglądarce. Plik przykładowy: <a href="przyklad-wyciag.csv" download>przyklad-wyciag.csv</a> (separator średnik, kolumny: <code>data;konto;opis;kontrahent;kwota;saldo_po</code>). Daty w pliku są zapisane jako przesunięcie względem dnia otwarcia demo (np. <code>D-2</code>), żeby przykład był zawsze aktualny.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="loadSampleBtn">Wczytaj przykładowy wyciąg CSV</button>
+            <label class="btn btn-secondary" for="fileInput">Wybierz własny plik CSV<input type="file" id="fileInput" accept=".csv,text/csv" hidden></label>
+          </div>
+          <div class="import-result" id="importResult" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Dodaj planowany wpływ lub płatność</h2>
+          <form id="planForm" class="form" novalidate>
+            <div class="form-row">
+              <label>Rodzaj
+                <select id="planType"><option value="out">Płatność (wydatek)</option><option value="in">Wpływ</option></select>
+              </label>
+              <label>Kwota (zł)
+                <input type="text" id="planAmount" inputmode="decimal" placeholder="np. 12 500,00" required>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>Termin
+                <input type="date" id="planDate" required>
+              </label>
+              <label>Konto
+                <select id="planAccount"><option value="erste">Konto Erste (przykład)</option><option value="pekao">Konto Pekao (przykład)</option></select>
+              </label>
+            </div>
+            <label>Opis
+              <input type="text" id="planDesc" maxlength="80" placeholder="np. Faktura FV/12/2026 — Klient X" required>
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Dodaj do prognozy</button>
+            </div>
+            <div class="form-msg" id="planMsg" aria-live="polite"></div>
+          </form>
+          <h3 class="sub">Planowane pozycje dodane ręcznie</h3>
+          <ul class="mini-list" id="manualList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSAKCJE -->
+    <section id="transakcje" class="section">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>Transakcje bankowe (wykonane)</h2>
+          <span class="muted" id="txCount"></span>
+        </div>
+        <div class="table-wrap tall">
+          <table class="tbl" id="txTable">
+            <thead><tr><th>Data</th><th>Konto</th><th>Opis</th><th>Kontrahent</th><th class="num">Kwota</th><th>Powiązanie</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Demo statyczne (HTML/CSS/JS, bez backendu). Wszystkie dane — firma, konta, kontrahenci, kwoty — są fikcyjne i służą wyłącznie prezentacji działania. Dane są zapisywane tylko w tej przeglądarce (localStorage).
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

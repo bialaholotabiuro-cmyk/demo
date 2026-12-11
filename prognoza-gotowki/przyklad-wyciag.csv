@@ -1,0 +1,17 @@
+data;konto;opis;kontrahent;kwota;saldo_po;rozlicza_zobowiazanie
+D-6;Konto Erste (przykład);Zapłata za fakturę FV/152/2026;Hurtownia Alfa (przykład);13420,00;;
+D-6;Konto Pekao (przykład);Opłata za karty paliwowe;Stacja paliw (przykład);-185,00;;
+D-5;Konto Erste (przykład);Paliwo — karta flotowa;Stacja paliw (przykład);-9840,30;;
+D-5;Konto Pekao (przykład);Zapłata za fakturę FV/154/2026;Market Delta (przykład);7125,50;;
+D-4;Konto Erste (przykład);Opłaty drogowe e-TOLL;Operator opłat (przykład);-2765,90;;
+D-4;Konto Erste (przykład);Zapłata za fakturę FV/156/2026;Dystrybucja Beta (przykład);16780,00;;
+D-3;Konto Pekao (przykład);Serwis naczepy;Serwis pojazdów (przykład);-2340,00;;
+D-3;Konto Erste (przykład);Rata leasingu L/2024/018 — zapłata przed terminem;Leasingodawca A (przykład);-7850,00;;L1
+D-2;Konto Erste (przykład);Zapłata za fakturę FV/157/2026;Centrum Logistyczne Gamma (przykład);9980,00;;
+D-2;Konto Pekao (przykład);Zapłata za fakturę FV/159/2026;Hurtownia Alfa (przykład);6450,00;;
+D-2;Konto Pekao (przykład);Rata leasingu L/2025/091 — zapłata przed terminem;Leasingodawca B (przykład);-2980,00;;L3
+D-1;Konto Erste (przykład);Paliwo — karta flotowa;Stacja paliw (przykład);-11020,75;;
+D-1;Konto Pekao (przykład);Myjnia — flota;Myjnia (przykład);-640,00;;
+D-1;Konto Erste (przykład);Zapłata za fakturę FV/160/2026;Dystrybucja Beta (przykład);8890,00;;
+D-0;Konto Erste (przykład);Zapłata za fakturę FV/161/2026;Market Delta (przykład);5430,00;;
+D-0;Konto Erste (przykład);Opłaty drogowe e-TOLL;Operator opłat (przykład);-1980,20;;
