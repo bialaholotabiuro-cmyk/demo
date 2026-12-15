@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Konfigurator materaca — demo</title>
+  <meta name="description" content="Demo konfiguratora materaca na wymiar: rozmiar, warstwy, filc przy sprężynach POCKET, przekrój na żywo, pokrowiec i cena. Dane przykładowe.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%231f3b4d'/%3E%3Crect x='18' y='30' width='64' height='12' fill='%23f3e4a1'/%3E%3Crect x='18' y='44' width='64' height='14' fill='%23c3aedd'/%3E%3Crect x='18' y='60' width='64' height='10' fill='%2395a3ae'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="banner" role="status">DEMO — przykładowe ceny i dane. To nie jest wdrożenie u klienta.</div>
+
+  <header class="top">
+    <div class="top-in">
+      <h1>Konfigurator materaca</h1>
+      <div class="tabs" role="tablist" aria-label="Widok">
+        <button role="tab" id="tabbtn-konf" aria-controls="tab-konf" aria-selected="true">Konfigurator</button>
+        <button role="tab" id="tabbtn-admin" aria-controls="tab-admin" aria-selected="false" tabindex="-1">Panel cen (demo)</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="tab-konf" role="tabpanel" aria-labelledby="tabbtn-konf">
+      <div class="layout">
+        <div class="col-controls">
+
+          <section class="card" aria-labelledby="h-size">
+            <h2 id="h-size"><span class="step">1</span>Rozmiar</h2>
+            <div id="sizeChips" class="chips" role="group" aria-label="Rozmiar materaca"></div>
+            <div id="customBox" class="custom" hidden>
+              <label>Szerokość (cm)
+                <input id="inW" type="number" inputmode="numeric" min="60" max="220" step="1" value="150">
+              </label>
+              <span class="x" aria-hidden="true">×</span>
+              <label>Długość (cm)
+                <input id="inL" type="number" inputmode="numeric" min="120" max="220" step="1" value="200">
+              </label>
+            </div>
+            <p id="sizeMsg" class="msg" role="alert" hidden></p>
+            <p class="hint">Rozmiar własny: szerokość 60–220 cm, długość 120–220 cm. Dopuszczamy tolerancję wymiarów ±3 cm (gotowy materac może się różnić od zamówionego o maks. 3 cm). Cena przelicza się automatycznie.</p>
+          </section>
+
+          <section class="card" aria-labelledby="h-layers">
+            <h2 id="h-layers"><span class="step">2</span>Warstwy <small>(od góry do dołu, jak w przekroju)</small></h2>
+            <ol id="layerList" class="layers" aria-label="Lista warstw"></ol>
+            <p id="layerEmpty" class="hint" hidden>Brak warstw — dodaj pierwszą warstwę poniżej.</p>
+            <div class="add">
+              <label>Materiał
+                <select id="addMat"></select>
+              </label>
+              <label>Grubość
+                <select id="addT"></select>
+              </label>
+              <button id="addBtn" class="btn primary" type="button">+ Dodaj warstwę</button>
+            </div>
+            <p class="hint">Przeciągnij uchwyt <span class="grip-inline" aria-hidden="true">⋮⋮</span>, aby zmienić kolejność (działa też dotykiem), albo użyj przycisków ↑ ↓. Nową warstwę dodajemy na dole. Przy sprężynach POCKET filc dodaje się automatycznie nad i pod nimi i nie da się go usunąć.</p>
+            <div id="layerWarn" class="warn" role="status" hidden></div>
+            <div class="row-actions">
+              <button id="resetExample" class="btn" type="button">Wczytaj przykład</button>
+              <button id="clearAll" class="btn" type="button">Wyczyść warstwy</button>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="h-cover">
+            <h2 id="h-cover"><span class="step">3</span>Pokrowiec</h2>
+            <div id="coverList" class="covers" role="radiogroup" aria-label="Pokrowiec"></div>
+          </section>
+        </div>
+
+        <aside class="col-view" aria-label="Podgląd i cena">
+          <section class="card view">
+            <h2>Przekrój na żywo</h2>
+            <div class="kpis">
+              <div class="kpi"><span class="k">Wysokość</span><b id="kHeight">—</b></div>
+              <div class="kpi"><span class="k">Rozmiar</span><b id="kSize">—</b></div>
+              <div class="kpi price"><span class="k">Cena (przykładowa)</span><b id="kPrice">—</b></div>
+            </div>
+            <svg id="sec" viewBox="0 0 540 400" role="img" aria-label="Przekrój poprzeczny skonfigurowanego materaca" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <pattern id="p-t25" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="#8a6a00" opacity=".30"/><circle cx="10" cy="8" r="1.8" fill="#8a6a00" opacity=".25"/><circle cx="5" cy="12" r="1" fill="#8a6a00" opacity=".30"/></pattern>
+                <pattern id="p-hr35" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.2" fill="#8a2f10" opacity=".22"/><circle cx="13" cy="9" r="1.6" fill="#8a2f10" opacity=".25"/><circle cx="6" cy="14" r="1.8" fill="#8a2f10" opacity=".22"/><circle cx="15" cy="16" r="1" fill="#8a2f10" opacity=".3"/></pattern>
+                <pattern id="p-visco" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#3d1a73" opacity=".4"/><circle cx="6.5" cy="5.5" r=".8" fill="#3d1a73" opacity=".4"/><circle cx="2.5" cy="7.5" r=".6" fill="#3d1a73" opacity=".35"/></pattern>
+                <pattern id="p-purtex" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.4" fill="none" stroke="#2d6a14" stroke-width="1" opacity=".45"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="#2d6a14" stroke-width="1" opacity=".45"/><circle cx="12" cy="3" r="1" fill="#2d6a14" opacity=".35"/></pattern>
+                <pattern id="p-kostka" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="none" stroke="#1d6b62" stroke-width="1.2" opacity=".6"/><rect x="2" y="2" width="5" height="5" fill="#fff" opacity=".18"/></pattern>
+                <pattern id="p-kokos" width="30" height="14" patternUnits="userSpaceOnUse"><path d="M0 4 Q8 0 16 5 T30 3 M2 10 Q10 7 18 11 T30 9 M5 13 Q12 12 20 14" fill="none" stroke="#5a3a14" stroke-width="1.1" opacity=".6"/><path d="M8 7 l6 2 M22 6 l5 3" stroke="#5a3a14" stroke-width="1" opacity=".5"/></pattern>
+                <pattern id="p-felt" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#fff" stroke-width="1" opacity=".35"/></pattern>
+                <pattern id="p-spring" width="26" height="10" patternUnits="userSpaceOnUse"><path d="M3 2 L23 8" stroke="#aeb8c1" stroke-width="1" fill="none"/><path d="M3 8 L23 2" stroke="#5d6975" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="0" y1="0" x2="0" y2="10" stroke="#fff" stroke-width="1.5" opacity=".8"/></pattern>
+                <clipPath id="sliceClip"><path id="clipPathEl" d=""/></clipPath>
+              </defs>
+              <g id="ruler" class="ruler"></g>
+              <g id="layersG" clip-path="url(#sliceClip)"></g>
+              <path id="cutEdge" class="cut" d=""/>
+              <path id="coverPath" class="cover" d=""/>
+              <path id="stitchPath" class="stitch" d=""/>
+              <g id="labelsG"></g>
+              <text id="coverLabel" class="clabel" x="64" y="24"></text>
+              <text id="caption" class="caption" x="270" y="392" text-anchor="middle"></text>
+            </svg>
+            <p class="srOnly" id="secDesc" aria-live="polite"></p>
+            <details class="calc">
+              <summary>Rozbicie ceny</summary>
+              <div id="breakdown" class="breakdown"></div>
+            </details>
+            <div class="row-actions">
+              <button id="copySpec" class="btn" type="button">Kopiuj specyfikację</button>
+              <span id="copyMsg" class="hint" role="status"></span>
+            </div>
+            <p class="hint">Cena = Σ (cena materiału za m² za 1 cm × powierzchnia × grubość) + dopłata za warstwę + cena pokrowca za m². Ceny są przykładowe i można je zmienić w zakładce „Panel cen (demo)”.</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <div id="tab-admin" role="tabpanel" aria-labelledby="tabbtn-admin" hidden>
+      <section class="card admin">
+        <h2>Panel cen (demo)</h2>
+        <p class="note">W produkcji ten panel byłby dostępny tylko po zalogowaniu (konto administratora). W tym demie nie ma logowania ani serwera: zmiany zapisują się wyłącznie w <code>localStorage</code> tej przeglądarki i od razu wpływają na cenę w konfiguratorze.</p>
+        <h3>Materiały</h3>
+        <div class="tablewrap"><table id="tblMat"></table></div>
+        <h3>Pokrowce</h3>
+        <div class="tablewrap"><table id="tblCover"></table></div>
+        <p class="hint">Filc dodawany automatycznie przy sprężynach POCKET jest liczony jak zwykła warstwa „Filc ochronny” o grubości 1 cm (cena za cm + dopłata za warstwę).</p>
+        <div class="row-actions">
+          <button id="resetPrices" class="btn danger" type="button">Przywróć ceny domyślne</button>
+          <span id="saveMsg" class="hint" role="status"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="mbar" aria-hidden="true"><span>Wysokość <b id="mHeight">—</b></span><span>Cena <b id="mPrice">—</b></span></div>
+  <footer class="foot">Demo statyczne (HTML/CSS/JS), bez serwera i bez zapisu zamówień. Wszystkie nazwy, ceny i parametry są przykładowe.</footer>
+</body>
+</html>
