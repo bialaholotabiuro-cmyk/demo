@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#141b15" />
+  <title>STREFA — Prototyp FPP RPG (PWA)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>STREFA</span>
+        <span class="badge-proto">PROTOTYP v0.1</span>
+      </div>
+      <div class="top-controls">
+        <select id="difficultySelect" title="Poziom trudności"></select>
+        <button id="btnReset" class="btn-icon" title="Nowa postać">↺</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: CLASS SELECT -->
+    <section id="screenSelect" class="screen active">
+      <div class="intro-card">
+        <h1>AKT I: KORDON ENERGETYCZNY</h1>
+        <p class="story-text">
+          Radio trzeszczy: „Emisja odsłoniła zejście pod stary Reaktor 4. Zbieraj sprzęt, uważaj na rzadkie mutanty i wyjdź żywy.”
+        </p>
+        <p class="hint">Wybierz klasę — każda jest w pełni grywalna solo, z przełączanym zestawem skilli Solo / Co-op.</p>
+      </div>
+      <div id="classGrid" class="class-grid"></div>
+      <div class="footer-note">
+        Zapis automatyczny w przeglądarce • RNG mapy • Loot: Common → Uncommon → Epic → Legendary → Godlike
+      </div>
+    </section>
+
+    <!-- SCREEN 2: MAIN GAME -->
+    <section id="screenGame" class="screen">
+      <!-- HERO HUD -->
+      <div class="hud-bar">
+        <div class="hud-left">
+          <div class="hero-name-row">
+            <strong id="hudClass">—</strong>
+            <span id="hudLevel" class="pill">Poz. 1</span>
+            <span id="hudDiff" class="pill pill-amber">Zwiad</span>
+          </div>
+          <div class="bars">
+            <div class="bar-wrap">
+              <span class="bar-label">HP <b id="hudHpText">0/0</b></span>
+              <div class="bar"><div id="hudHpFill" class="fill fill-hp"></div></div>
+            </div>
+            <div class="bar-wrap">
+              <span class="bar-label">PANC <b id="hudArmText">0</b></span>
+              <div class="bar"><div id="hudArmFill" class="fill fill-arm"></div></div>
+            </div>
+            <div class="bar-wrap">
+              <span class="bar-label">XP <b id="hudXpText">0/0</b></span>
+              <div class="bar"><div id="hudXpFill" class="fill fill-xp"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <button id="btnLoadout" class="btn-mini" title="Przełącz zestaw Solo / Co-op">Tryb: SOLO</button>
+          <div class="scrap-box">Złom: <b id="hudScrap">0</b></div>
+        </div>
+      </div>
+
+      <!-- FPP VIEWPORT -->
+      <div id="fppViewport" class="fpp-viewport">
+        <svg id="fppSvg" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice"></svg>
+        <div id="fppOverlay" class="fpp-overlay">
+          <div id="roomHeader" class="room-header">Sektor startowy</div>
+          <div id="enemyHud" class="enemy-hud hidden">
+            <div class="enemy-title-row">
+              <span id="enemyName">Mutant</span>
+              <span id="enemyTag" class="enemy-tag">WRÓG</span>
+            </div>
+            <div class="bar enemy-bar"><div id="enemyHpFill" class="fill fill-enemy"></div></div>
+            <div class="enemy-meta">
+              <span id="enemyHpText">0/0</span>
+              <span id="enemyIntent">Atak: —</span>
+            </div>
+            <div id="enemyStatuses" class="status-row"></div>
+          </div>
+          <div id="floatLayer" class="float-layer"></div>
+        </div>
+      </div>
+
+      <!-- RADIO / COMBAT LOG -->
+      <div id="logBox" class="log-box"></div>
+
+      <!-- TABS -->
+      <nav class="tabs">
+        <button class="tab active" data-tab="explore">Ekspedycja</button>
+        <button class="tab" data-tab="gear">Ekwipunek <span id="invBadge" class="badge hidden">0</span></button>
+        <button class="tab" data-tab="rates">Drop i Trudność</button>
+      </nav>
+
+      <!-- TAB 1: EXPLORE / COMBAT -->
+      <div id="tabExplore" class="tab-panel active">
+        <div id="combatPanel" class="combat-panel hidden">
+          <div id="playerStatuses" class="status-row"></div>
+          <div id="skillGrid" class="skill-grid"></div>
+        </div>
+
+        <div id="mapPanel" class="map-panel">
+          <div class="map-header">
+            <span>Radar Strefy (mapa RNG)</span>
+            <button id="btnNewMap" class="btn-mini">Nowa mapa RNG</button>
+          </div>
+          <div id="mapGrid" class="map-grid"></div>
+          <div class="map-legend">
+            <span><i class="lg lg-cur"></i>Ty</span>
+            <span><i class="lg lg-mob"></i>Wróg</span>
+            <span><i class="lg lg-side"></i>Rzadki Side-Boss</span>
+            <span><i class="lg lg-loot"></i>Skrytka</span>
+            <span><i class="lg lg-camp"></i>Ognisko</span>
+            <span><i class="lg lg-boss"></i>Boss Aktu</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: GEAR & INVENTORY -->
+      <div id="tabGear" class="tab-panel">
+        <div class="stats-strip" id="statsStrip"></div>
+        <h3 class="sec-title">Założony sprzęt</h3>
+        <div id="equippedGrid" class="equipped-grid"></div>
+        <div class="inv-header">
+          <h3 class="sec-title">Plecak</h3>
+          <button id="btnScrapLow" class="btn-mini">Rozbierz szare/zielone</button>
+        </div>
+        <div id="inventoryList" class="inventory-list"></div>
+      </div>
+
+      <!-- TAB 3: DROP RATES & DIFFICULTY -->
+      <div id="tabRates" class="tab-panel">
+        <div class="info-box">
+          <h3>Poziomy trudności (jak w Diablo)</h3>
+          <p>Pokonanie Bossa Aktu odblokowuje kolejny poziom. Im wyższy poziom, tym silniejsi wrogowie, wyższe statystyki przedmiotów i większa szansa na Legendary oraz Godlike.</p>
+          <div id="diffList" class="diff-list"></div>
+          <button id="btnUnlockAll" class="btn-secondary">Odblokuj wszystkie poziomy (tryb testowy)</button>
+        </div>
+        <div class="info-box">
+          <h3>Szanse na drop na obecnym poziomie</h3>
+          <div id="ratesTable" class="rates-table"></div>
+          <p class="small-note">Rzadki Side-Boss ma +200% szansy na Legendary/Godlike, a Boss Aktu gwarantuje min. Epic.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOOT MODAL -->
+    <div id="lootModal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="modalTitle">Łup ze Strefy</h3>
+        <div id="modalItems" class="modal-items"></div>
+        <button id="btnCloseModal" class="btn-primary">Zabierz do plecaka</button>
+      </div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
