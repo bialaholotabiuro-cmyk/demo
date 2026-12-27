@@ -1,9 +1,10 @@
 {
-  "name": "STREFARZ — Prototyp FPP RPG (PWA)",
+  "name": "STREFARZ — Top-Down Post-Apo ARPG (PWA)",
   "short_name": "STREFARZ",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0d110e",
-  "theme_color": "#141b15",
-  "description": "Post-apo FPP turowe RPG w klimacie Strefy: 5 klas, RNG mapy, rzadcy side-bossowie, loot Common–Godlike i 4 poziomy trudności."
+  "orientation": "any",
+  "background_color": "#090b0a",
+  "theme_color": "#111612",
+  "description": "Post-apo ARPG z widokiem z góry w klimacie Diablo × STALKER: 5 klas, duże mapy RNG, hordy wrogów, rzadcy side-bossowie i loot Common–Godlike."
 }

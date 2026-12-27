@@ -2,164 +2,285 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#141b15" />
-  <title>STREFARZ — Prototyp FPP RPG (PWA)</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d110e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>STREFARZ — Post-Apo ARPG (Demo)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="dot"></span>
-        <span>STREFARZ</span>
-        <span class="badge-proto">PROTOTYP v0.1</span>
-      </div>
-      <div class="top-controls">
-        <select id="difficultySelect" title="Poziom trudności"></select>
-        <button id="btnReset" class="btn-icon" title="Nowa postać">↺</button>
-      </div>
-    </header>
+  <!-- Fullscreen ARPG Canvas -->
+  <canvas id="gameCanvas"></canvas>
 
-    <!-- SCREEN 1: CLASS SELECT -->
-    <section id="screenSelect" class="screen active">
-      <div class="intro-card">
-        <h1>AKT I: KORDON PÓŁNOCNY</h1>
-        <p class="story-text">
-          Mira (Posterunek „Śluza-4”): „Z opuszczonej Zajezdni Wschód idą impulsy przedwczesnej Emisji. Odetnij zasilanie przekaźnika, zanim fala zmiecie Śluzę-4.”
-        </p>
-        <p class="hint">Wybierz klasę — każda jest w pełni grywalna solo, z przełączanym zestawem skilli Solo / Co-op.</p>
+  <!-- Title / Class Select Overlay -->
+  <div id="titleScreen" class="overlay-screen">
+    <div class="title-panel">
+      <div class="demo-pill">DEMO v0.2 — przykładowe dane • widok z góry (ARPG)</div>
+      <h1 class="game-title">STREFARZ</h1>
+      <p class="game-subtitle">Akt 1: Kordon Północny • Diablo × STALKER • Czas rzeczywisty</p>
+
+      <div id="continueRow" class="continue-row hidden">
+        <button id="btnContinue" class="btn-primary btn-large">Kontynuuj zapisaną wyprawę</button>
+        <button id="btnResetSave" class="btn-ghost btn-small">Nowa gra</button>
       </div>
+
+      <div class="section-label">Wybierz klasę postaci (5 klas — każda grywalna solo i w co-opie)</div>
       <div id="classGrid" class="class-grid"></div>
-      <div class="footer-note">
-        Zapis automatyczny w przeglądarce • RNG mapy • Loot: Common → Uncommon → Epic → Legendary → Godlike
-      </div>
-    </section>
 
-    <!-- SCREEN 2: MAIN GAME -->
-    <section id="screenGame" class="screen">
-      <!-- HERO HUD -->
-      <div class="hud-bar">
-        <div class="hud-left">
-          <div class="hero-name-row">
-            <strong id="hudClass">—</strong>
-            <span id="hudLevel" class="pill">Poz. 1</span>
-            <span id="hudDiff" class="pill pill-amber">Zwiad</span>
-          </div>
-          <div class="bars">
-            <div class="bar-wrap">
-              <span class="bar-label">HP <b id="hudHpText">0/0</b></span>
-              <div class="bar"><div id="hudHpFill" class="fill fill-hp"></div></div>
-            </div>
-            <div class="bar-wrap">
-              <span class="bar-label">PANC <b id="hudArmText">0</b></span>
-              <div class="bar"><div id="hudArmFill" class="fill fill-arm"></div></div>
-            </div>
-            <div class="bar-wrap">
-              <span class="bar-label">XP <b id="hudXpText">0/0</b></span>
-              <div class="bar"><div id="hudXpFill" class="fill fill-xp"></div></div>
-            </div>
+      <div class="setup-row">
+        <div class="setup-group">
+          <span class="setup-label">Tryb skilli:</span>
+          <div class="segmented" id="modeSelect">
+            <button data-mode="solo" class="seg-btn active">SOLO</button>
+            <button data-mode="coop" class="seg-btn">CO-OP (symulacja)</button>
           </div>
         </div>
-        <div class="hud-right">
-          <button id="btnLoadout" class="btn-mini" title="Przełącz zestaw Solo / Co-op">Tryb: SOLO</button>
-          <div class="scrap-box">Złom: <b id="hudScrap">0</b></div>
+        <div class="setup-group">
+          <span class="setup-label">Poziom trudności:</span>
+          <select id="diffSelect" class="dark-select"></select>
         </div>
       </div>
 
-      <!-- FPP VIEWPORT -->
-      <div id="fppViewport" class="fpp-viewport">
-        <svg id="fppSvg" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice"></svg>
-        <div id="fppOverlay" class="fpp-overlay">
-          <div id="roomHeader" class="room-header">Sektor startowy</div>
-          <div id="enemyHud" class="enemy-hud hidden">
-            <div class="enemy-title-row">
-              <span id="enemyName">Mutant</span>
-              <span id="enemyTag" class="enemy-tag">WRÓG</span>
-            </div>
-            <div class="bar enemy-bar"><div id="enemyHpFill" class="fill fill-enemy"></div></div>
-            <div class="enemy-meta">
-              <span id="enemyHpText">0/0</span>
-              <span id="enemyIntent">Atak: —</span>
-            </div>
-            <div id="enemyStatuses" class="status-row"></div>
-          </div>
-          <div id="floatLayer" class="float-layer"></div>
-        </div>
+      <div class="start-actions">
+        <button id="btnStartGame" class="btn-primary btn-large">WEJDŹ DO STREFY</button>
       </div>
 
-      <!-- RADIO / COMBAT LOG -->
-      <div id="logBox" class="log-box"></div>
-
-      <!-- TABS -->
-      <nav class="tabs">
-        <button class="tab active" data-tab="explore">Ekspedycja</button>
-        <button class="tab" data-tab="gear">Ekwipunek <span id="invBadge" class="badge hidden">0</span></button>
-        <button class="tab" data-tab="rates">Drop i Trudność</button>
-      </nav>
-
-      <!-- TAB 1: EXPLORE / COMBAT -->
-      <div id="tabExplore" class="tab-panel active">
-        <div id="combatPanel" class="combat-panel hidden">
-          <div id="playerStatuses" class="status-row"></div>
-          <div id="skillGrid" class="skill-grid"></div>
-        </div>
-
-        <div id="mapPanel" class="map-panel">
-          <div class="map-header">
-            <span>Radar Strefy (mapa RNG)</span>
-            <button id="btnNewMap" class="btn-mini">Nowa mapa RNG</button>
-          </div>
-          <div id="mapGrid" class="map-grid"></div>
-          <div class="map-legend">
-            <span><i class="lg lg-cur"></i>Ty</span>
-            <span><i class="lg lg-mob"></i>Wróg</span>
-            <span><i class="lg lg-side"></i>Rzadki Side-Boss</span>
-            <span><i class="lg lg-loot"></i>Skrytka</span>
-            <span><i class="lg lg-camp"></i>Ognisko</span>
-            <span><i class="lg lg-boss"></i>Boss Aktu</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: GEAR & INVENTORY -->
-      <div id="tabGear" class="tab-panel">
-        <div class="stats-strip" id="statsStrip"></div>
-        <h3 class="sec-title">Założony sprzęt</h3>
-        <div id="equippedGrid" class="equipped-grid"></div>
-        <div class="inv-header">
-          <h3 class="sec-title">Plecak</h3>
-          <button id="btnScrapLow" class="btn-mini">Rozbierz szare/zielone</button>
-        </div>
-        <div id="inventoryList" class="inventory-list"></div>
-      </div>
-
-      <!-- TAB 3: DROP RATES & DIFFICULTY -->
-      <div id="tabRates" class="tab-panel">
-        <div class="info-box">
-          <h3>Poziomy trudności (jak w Diablo)</h3>
-          <p>Pokonanie Bossa Aktu odblokowuje kolejny poziom. Im wyższy poziom, tym silniejsi wrogowie, wyższe statystyki przedmiotów i większa szansa na Legendary oraz Godlike.</p>
-          <div id="diffList" class="diff-list"></div>
-          <button id="btnUnlockAll" class="btn-secondary">Odblokuj wszystkie poziomy (tryb testowy)</button>
-        </div>
-        <div class="info-box">
-          <h3>Szanse na drop na obecnym poziomie</h3>
-          <div id="ratesTable" class="rates-table"></div>
-          <p class="small-note">Rzadki Side-Boss ma +200% szansy na Legendary/Godlike, a Boss Aktu gwarantuje min. Epic.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- LOOT MODAL -->
-    <div id="lootModal" class="modal hidden">
-      <div class="modal-card">
-        <h3 id="modalTitle">Łup ze Strefy</h3>
-        <div id="modalItems" class="modal-items"></div>
-        <button id="btnCloseModal" class="btn-primary">Zabierz do plecaka</button>
+      <div class="controls-hint">
+        <span><strong>Telefon:</strong> lewy kciuk — joystick ruchu, prawy — atak i skille</span>
+        <span><strong>PC:</strong> WASD/Strzałki — ruch, LPM/Spacja — atak, 1–4 — skille, Q — apteczka, I — plecak</span>
       </div>
     </div>
   </div>
-  <script src="game.js"></script>
+
+  <!-- In-Game Diablo HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Zone & Quest Info -->
+    <div class="hud-top-left">
+      <div class="zone-header">
+        <span id="hudZoneName" class="zone-name">Zardzewiałe Bloki</span>
+        <span id="hudDiffBadge" class="diff-badge">Zwiad</span>
+        <span class="demo-mini">DEMO</span>
+      </div>
+      <div id="hudObjective" class="objective-line">Oczyść sektor i znajdź przejście</div>
+      <div class="stats-strip">
+        <span id="hudKills" title="Pokonani wrogowie">☠ 0/0</span>
+        <span id="hudScrap" title="Złom / Kredyty">⚙ 0</span>
+        <span id="hudModeBadge" class="mode-tag">SOLO</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Boss Bar & Event Banner -->
+    <div class="hud-top-center">
+      <div id="bossBarWrap" class="boss-bar-wrap hidden">
+        <div class="boss-bar-header">
+          <span id="bossName" class="boss-name">RZEŹNIK Z KOTŁOWNI</span>
+          <span id="bossAffix" class="boss-affix">Pancerny</span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="bossBarFill" class="boss-bar-fill"></div>
+          <span id="bossHpText" class="boss-hp-text">0 / 0</span>
+        </div>
+      </div>
+      <div id="eventBanner" class="event-banner hidden"></div>
+    </div>
+
+    <!-- Top Right: Minimap & Utility Buttons -->
+    <div class="hud-top-right">
+      <div class="minimap-frame">
+        <canvas id="minimapCanvas" width="136" height="136"></canvas>
+      </div>
+      <div class="util-btns">
+        <button id="btnAudio" class="icon-btn" title="Dźwięk">🔊</button>
+        <button id="btnBase" class="icon-btn" title="Baza Śluza-4 (B)">🏕</button>
+        <button id="btnBag" class="icon-btn" title="Ekwipunek (I)">🎒<span id="bagBadge" class="badge hidden">0</span></button>
+        <button id="btnMenu" class="icon-btn" title="Menu">☰</button>
+      </div>
+    </div>
+
+    <!-- Loot Pickup Prompt (optional tap button when standing near loot) -->
+    <div id="lootToast" class="loot-toast hidden"></div>
+
+    <!-- Bottom HUD: Diablo Orbs + XP + Skills -->
+    <div class="hud-bottom">
+      <!-- Left: Health Orb + Medkit -->
+      <div class="orb-cluster orb-left">
+        <div class="orb hp-orb" id="hpOrb">
+          <div class="orb-liquid hp-liquid" id="hpLiquid"></div>
+          <div class="orb-gloss"></div>
+          <div class="orb-text">
+            <span id="hpVal">100</span>
+            <small id="hpMax">/100</small>
+          </div>
+        </div>
+        <button id="btnMedkit" class="medkit-btn" title="Apteczka (Q)">
+          <span class="mk-icon">+</span>
+          <span id="medkitCount" class="mk-count">3</span>
+          <span class="key-tag">Q</span>
+        </button>
+      </div>
+
+      <!-- Center: XP Bar + Quick Info -->
+      <div class="center-bar-wrap">
+        <div class="xp-row">
+          <span id="hudClassLvl" class="lvl-badge">Poz. 1 Szturmowiec</span>
+          <span id="hudRadInfo" class="rad-tag hidden">☢ 0%</span>
+        </div>
+        <div class="xp-track">
+          <div id="xpFill" class="xp-fill"></div>
+        </div>
+        <div class="quick-strip">
+          <button id="btnToggleMode" class="mini-btn" title="Przełącz Solo / Co-op">Tryb: SOLO</button>
+          <button id="btnOpenBag2" class="mini-btn">Plecak (I)</button>
+          <button id="btnOpenBase2" class="mini-btn">Baza (B)</button>
+        </div>
+      </div>
+
+      <!-- Right: Energy Orb + Attack & 4 Skills -->
+      <div class="skills-cluster">
+        <div class="skill-arc">
+          <button class="skill-btn" id="skillBtn0" data-skill="0">
+            <span class="sk-icon">1</span>
+            <span class="sk-name">Sk1</span>
+            <div class="sk-cd" id="skillCd0"></div>
+            <span class="key-tag">1</span>
+          </button>
+          <button class="skill-btn" id="skillBtn1" data-skill="1">
+            <span class="sk-icon">2</span>
+            <span class="sk-name">Sk2</span>
+            <div class="sk-cd" id="skillCd1"></div>
+            <span class="key-tag">2</span>
+          </button>
+          <button class="skill-btn" id="skillBtn2" data-skill="2">
+            <span class="sk-icon">3</span>
+            <span class="sk-name">Sk3</span>
+            <div class="sk-cd" id="skillCd2"></div>
+            <span class="key-tag">3</span>
+          </button>
+          <button class="skill-btn" id="skillBtn3" data-skill="3">
+            <span class="sk-icon">4</span>
+            <span class="sk-name">Sk4</span>
+            <div class="sk-cd" id="skillCd3"></div>
+            <span class="key-tag">4</span>
+          </button>
+        </div>
+        <button class="attack-btn" id="btnAttack" title="Atak podstawowy (LPM / Spacja)">
+          <span class="atk-icon">⚔</span>
+          <span class="atk-label">ATAK</span>
+        </button>
+        <div class="orb en-orb" id="enOrb">
+          <div class="orb-liquid en-liquid" id="enLiquid"></div>
+          <div class="orb-gloss"></div>
+          <div class="orb-text">
+            <span id="enVal">100</span>
+            <small>EN</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory / Equipment Modal -->
+  <div id="bagModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>Ekwipunek i Statystyki</h2>
+        <button class="close-btn" data-close="bagModal">✕</button>
+      </div>
+      <div class="bag-layout">
+        <div class="equip-col">
+          <div class="sub-head">Założony sprzęt</div>
+          <div id="equippedSlots" class="equipped-slots"></div>
+          <div class="sub-head">Statystyki postaci</div>
+          <div id="charStatsBox" class="char-stats-box"></div>
+        </div>
+        <div class="inv-col">
+          <div class="inv-head-row">
+            <span class="sub-head">Plecak (<span id="bagCount">0</span>/24)</span>
+            <button id="btnSalvageCommon" class="btn-ghost btn-small">Rozbierz Szare</button>
+          </div>
+          <div id="bagGrid" class="bag-grid"></div>
+          <div id="itemInspector" class="item-inspector">
+            <p class="muted">Kliknij przedmiot, aby porównać statystyki i założyć lub rozebrać na złom.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Base Modal (Posterunek Śluza-4) -->
+  <div id="baseModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Posterunek „Śluza-4” — Baza</h2>
+        <button class="close-btn" data-close="baseModal">✕</button>
+      </div>
+      <div class="base-grid">
+        <div class="npc-box">
+          <h3>Mira (Zwiad / Wyprawy)</h3>
+          <p class="npc-quote">„Impulsy z Zajezdni „Wschód” narastają. Przebij się przez Kordon i odetnij Nadzorcę Krab-7, zanim Emisja zmyje posterunek.”</p>
+          <div class="base-controls">
+            <label>Strefa wyprawy:
+              <select id="baseZoneSelect" class="dark-select">
+                <option value="0">Strefa 1: Zardzewiałe Bloki</option>
+                <option value="1">Strefa 2: Kanały Chłodnicze</option>
+                <option value="2">Strefa 3: Zajezdnia „Wschód” (Boss Aktu 1)</option>
+              </select>
+            </label>
+            <label>Poziom trudności:
+              <select id="baseDiffSelect" class="dark-select"></select>
+            </label>
+            <div class="btn-row">
+              <button id="btnLaunchZone" class="btn-primary">Rozpocznij wybraną strefę</button>
+              <button id="btnUnlockAllDiff" class="btn-ghost btn-small">Odblokuj wszystkie poziomy (test)</button>
+            </div>
+          </div>
+        </div>
+        <div class="npc-box">
+          <h3>Borys (Technik / Handel)</h3>
+          <p class="npc-quote">„Masz złom? Ułatwię ci przeżycie. Ale pamiętaj: Złoty i Czerwony sprzęt znajdziesz tylko przy side-bossach i wielkich maszynach.”</p>
+          <div class="shop-list">
+            <div class="shop-item">
+              <div>
+                <strong>Pełne leczenie + ładowanie energii</strong>
+                <div class="muted">Przywraca 100% HP i Energii</div>
+              </div>
+              <button id="btnBuyHeal" class="btn-secondary">Darmowe w bazie</button>
+            </div>
+            <div class="shop-item">
+              <div>
+                <strong>Apteczka polowa (+1)</strong>
+                <div class="muted">Leczy 45% max HP w walce</div>
+              </div>
+              <button id="btnBuyMedkit" class="btn-secondary">⚙ 45</button>
+            </div>
+            <div class="shop-item">
+              <div>
+                <strong>Skrzynka Borysa (RNG sprzęt)</strong>
+                <div class="muted">Szary / Zielony / Niebieski (maks. Epic)</div>
+              </div>
+              <button id="btnBuyCrate" class="btn-secondary">⚙ 120</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="loot-rules-note">
+        <strong>Zasady dropu:</strong> Szary (Common) • <span style="color:#22c55e">Zielony (Uncommon)</span> • <span style="color:#3b82f6">Niebieski (Epic)</span> • <span style="color:#eab308">Złoty (Legendary — tylko Boss/Side Boss)</span> • <span style="color:#ef4444">Czerwony (Godlike — tylko Boss/Side Boss)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Death / Victory Overlay -->
+  <div id="resultModal" class="modal hidden">
+    <div class="modal-card modal-narrow">
+      <h2 id="resultTitle">Poległeś w Strefie</h2>
+      <p id="resultDesc" class="muted"></p>
+      <div id="resultActions" class="btn-row"></div>
+    </div>
+  </div>
+
+  <script src="./sprites.js"></script>
+  <script src="./game.js"></script>
 </body>
 </html>
