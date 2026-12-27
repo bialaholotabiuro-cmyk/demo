@@ -1,85 +1,119 @@
 (() => {
-  const SAVE_KEY = 'strefa_rpg_proto_v1';
+  const SAVE_KEY = 'strefarz_rpg_proto_v2';
 
-  // Exact 5 rarities requested by owner
+  // Exact balance from /workspace/gra-strefa/balans-i-loot.json
   const RARITIES = [
-    { id: 'common',    name: 'Common',    pl: 'Szary',     color: '#9ca3af', statMult: 1.0, affixes: 1, perk: false, scrap: 5 },
-    { id: 'uncommon',  name: 'Uncommon',  pl: 'Zielony',   color: '#22c55e', statMult: 1.45, affixes: 2, perk: false, scrap: 12 },
-    { id: 'epic',      name: 'Epic',      pl: 'Niebieski', color: '#3b82f6', statMult: 2.1, affixes: 3, perk: false, scrap: 28 },
-    { id: 'legendary', name: 'Legendary', pl: 'Złoty',     color: '#eab308', statMult: 3.1, affixes: 3, perk: true,  scrap: 65 },
-    { id: 'godlike',   name: 'Godlike',   pl: 'Czerwony',  color: '#ef4444', statMult: 4.8, affixes: 4, perk: true,  scrap: 160 }
+    { id: 'common',    name: 'Common',    pl: 'Szary',     color: '#9ca3af', statMult: 1.0,  affixRange: [1, 1], passives: 0, scrap: 5 },
+    { id: 'uncommon',  name: 'Uncommon',  pl: 'Zielony',   color: '#22c55e', statMult: 1.25, affixRange: [1, 2], passives: 0, scrap: 12 },
+    { id: 'epic',      name: 'Epic',      pl: 'Niebieski', color: '#3b82f6', statMult: 1.6,  affixRange: [2, 3], passives: 0, scrap: 28 },
+    { id: 'legendary', name: 'Legendary', pl: 'Złoty',     color: '#eab308', statMult: 2.1,  affixRange: [3, 4], passives: 1, scrap: 70 },
+    { id: 'godlike',   name: 'Godlike',   pl: 'Czerwony',  color: '#ef4444', statMult: 2.85, affixRange: [4, 4], passives: 2, scrap: 180 }
   ];
 
   const DIFFICULTIES = [
-    { id: 0, name: 'Zwiad',        sub: 'Normal',  hpMult: 1.0, dmgMult: 1.0, lootMult: 1.0, xpMult: 1.0, weights: [56, 28, 12, 3.4, 0.6] },
-    { id: 1, name: 'Skażenie',     sub: 'Koszmar', hpMult: 1.9, dmgMult: 1.6, lootMult: 1.7, xpMult: 1.7, weights: [36, 32, 20, 9.5, 2.5] },
-    { id: 2, name: 'Emisja',       sub: 'Piekło',  hpMult: 3.2, dmgMult: 2.4, lootMult: 2.7, xpMult: 2.8, weights: [18, 28, 28, 19.0, 7.0] },
-    { id: 3, name: 'Jądro Strefy', sub: 'Torment', hpMult: 5.4, dmgMult: 3.6, lootMult: 4.2, xpMult: 4.5, weights: [5,  18, 30, 31.0, 16.0] }
+    { id: 0, key: 'zwiad',    name: 'Zwiad',        sub: 'Normal',  hpMult: 1.0, dmgMult: 1.0, lootMult: 1.0, xpMult: 1.0, sideChance: 0.18, weights: [68.0, 24.0, 6.5, 1.4, 0.1] },
+    { id: 1, key: 'skazenie', name: 'Skażenie',     sub: 'Koszmar', hpMult: 2.2, dmgMult: 1.7, lootMult: 1.6, xpMult: 1.8, sideChance: 0.25, weights: [48.0, 32.0, 15.0, 4.4, 0.6] },
+    { id: 2, key: 'emisja',   name: 'Emisja',       sub: 'Piekło',  hpMult: 4.8, dmgMult: 2.9, lootMult: 2.5, xpMult: 3.0, sideChance: 0.32, weights: [28.0, 34.0, 25.0, 10.5, 2.5] },
+    { id: 3, key: 'jadro',    name: 'Jądro Strefy', sub: 'Inferno', hpMult: 9.5, dmgMult: 4.6, lootMult: 3.9, xpMult: 5.0, sideChance: 0.40, weights: [12.0, 28.0, 34.0, 19.5, 6.5] }
   ];
+
+  const ZONES = ['Zardzewiałe Bloki', 'Kanały Chłodnicze', 'Zajezdnia „Wschód”'];
+  const SIDE_AFFIXES = ['Napromieniowany', 'Pancerny', 'Furia', 'Regeneracja', 'Wampiryzm', 'Anomalia EMP'];
 
   const SLOTS = [
-    { id: 'weapon',   label: 'Broń',       bases: ['AK-74M', 'Strzelba Saiga', 'Karabin Gaussa', 'Wintoriez', 'Pistolet EMP'] },
-    { id: 'suit',     label: 'Kombinezon', bases: ['Kurtka Stalkera', 'Kombinezon Świt', 'Egzoszkielet', 'Pancerz SEVA', 'Płaszcz Bandyty'] },
-    { id: 'artifact', label: 'Artefakt',   bases: ['Krwawy Kamień', 'Błysk', 'Kryształ Duszy', 'Kompas Strefy', 'Serce Oazy'] },
-    { id: 'module',   label: 'Moduł',      bases: ['Detektor Weles', 'Chip Celowniczy', 'Filtr Rad-X', 'Moduł Drona', 'Iniektor Bio'] }
+    { id: 'weapon',   label: 'Broń' },
+    { id: 'suit',     label: 'Kombinezon' },
+    { id: 'artifact', label: 'Artefakt' },
+    { id: 'module',   label: 'Moduł' }
   ];
 
-  const PREFIXES = {
-    common:    ['Zużyty', 'Polowy', 'Stary', 'Zardzewiały'],
-    uncommon:  ['Wzmocniony', 'Terenowy', 'Hartowany', 'Taktyczny'],
-    epic:      ['Anomalny', 'Wojskowy', 'Eksperymentalny', 'Szturmowy'],
-    legendary: ['Reliktowy', 'Mistrzowski', 'Reaktorowy', 'Przeklęty'],
-    godlike:   ['Boski', 'Monolitowy', 'Osobliwości', 'Apokaliptyczny']
+  // Item names from /workspace/gra-strefa/fabula-akt1.md
+  const ITEM_NAMES = {
+    common: {
+      weapon: ['Zardzewiały Dwurur', 'Stary AK-74', 'Pistolet Makarowa'],
+      suit: ['Płaszcz Zwiadowcy', 'Kurtka Kordonu'],
+      artifact: ['Odłamek Kwarcu', 'Zmatowiały Kryształ'],
+      module: ['Prosty Detektor', 'Stary Filtr']
+    },
+    uncommon: {
+      weapon: ['Strzelba Kordonu', 'Karabinek Polowy'],
+      suit: ['Kombinezon „Świt”', 'Kamizelka Taktyczna'],
+      artifact: ['Bursztyn Radiacyjny', 'Krwawy Kamień'],
+      module: ['Detektor Echo', 'Chip Celowniczy']
+    },
+    epic: {
+      weapon: ['Karabin „Sokolnik”', 'Wintoriez Zwiadowcy'],
+      suit: ['Egzoszkielet Serii 3', 'Pancerz SEVA-2'],
+      artifact: ['Serce Elektro', 'Kompas Strefy'],
+      module: ['Detektor Weles', 'Moduł Bojowy MK-II']
+    },
+    legendary: {
+      weapon: ['„Gromowładny” MK-IV', 'Karabin Gaussa „Błysk”'],
+      suit: ['Pancerz Likwidatora „Młot”', 'Egzoszkielet „Tytan-9”'],
+      artifact: ['Łza Emisji', 'Serce Oazy'],
+      module: ['Rdzeń Weles-X', 'Procesor Taktyczny Alfa']
+    },
+    godlike: {
+      weapon: ['„Kataklizm” (Prototyp 00)', 'Dezintegrator Monolitu'],
+      suit: ['Skafander Jądra „Kronsztad”', 'Pancerz Osobliwości'],
+      artifact: ['Krwawy Rdzeń Anomalii', 'Oko Jądra Strefy'],
+      module: ['Relikt Kontrolera 00', 'Matryca Emisji']
+    }
   };
+
+  const PREFIXES = ['Wzmocniony', 'Skażony', 'Precyzyjny', 'Izotopowy', 'Kordonowy', 'Anomalny'];
+  const SUFFIXES = ['Przebicia', 'Ocalałego', 'Emisji', 'Łowcy', 'Wysokiego Napięcia', 'Jądra'];
 
   const UNIQUE_PERKS = [
     { id: 'lifesteal', text: '+12% kradzieży życia przy każdym ataku' },
     { id: 'thorns',    text: 'Odbija 25% otrzymanych obrażeń w atakującego' },
     { id: 'exec',      text: '+30% obrażeń przeciwko wrogom poniżej 40% HP' },
     { id: 'radNova',   text: 'Co turę zadaje wrogowi +15% ATK obrażeń od anomalii' },
-    { id: 'startArm',  text: 'Na start walki daje +35% pancerza' }
+    { id: 'startArm',  text: 'Na start walki daje +35% pancerza' },
+    { id: 'critBoost', text: 'Trafienia krytyczne zadają dodatkowe +25% obrażeń' }
   ];
 
+  // 5 classes & exact skill names from /workspace/gra-strefa/fabula-akt1.md
   const CLASSES = [
     {
       id: 'szturmowiec',
       name: 'Szturmowiec',
       role: 'Tank / Strzelba',
-      desc: 'Ciężki pancerz zamieniany w obrażenia solo, prowokacja i tarcza w co-opie.',
-      base: { hp: 135, atk: 16, armor: 18, crit: 12 },
+      desc: 'Obrażenia ze strzelby skalowane z Pancerzem + kontratak solo; prowokacja i tarcza w co-opie.',
+      base: { hp: 138, atk: 16, armor: 18, crit: 12 },
       skills: {
         solo: [
-          { id: 'shot', name: 'Salwa ze Strzelby', cd: 0, desc: '115% ATK + 40% aktualnego pancerza.', type: 'dmg_armor' },
-          { id: 'fort', name: 'Pancerz Reaktywny', cd: 2, desc: '+28 pancerza i kontratak 80% ATK.', type: 'armor_hit' },
-          { id: 'slam', name: 'Taran Egzoszkieletu', cd: 3, desc: '165% ATK + 60% pancerza, ogłusza na 1 turę.', type: 'stun_hit' },
-          { id: 'med',  name: 'Apteczka Wojskowa', cd: 3, desc: 'Leczy 35% maks. HP i +12 pancerza.', type: 'heal_armor' }
+          { id: 's1', name: 'Ołów z Bliska', cd: 0, desc: '115% ATK + 45% aktualnego pancerza.', type: 'dmg_armor' },
+          { id: 's2', name: 'Pancerne Natarcie', cd: 2, desc: '150% ATK + 55% pancerza, ogłusza na 1 turę.', type: 'stun_hit' },
+          { id: 's3', name: 'Tarcza Kordonu', cd: 2, desc: '+30 pancerza i kontratak za 85% ATK.', type: 'armor_hit' },
+          { id: 's4', name: 'Ogień Zaporowy', cd: 3, desc: 'Leczy 32% HP, +16 pancerza i bije 95% ATK.', type: 'heal_hit' }
         ],
         coop: [
-          { id: 'shot', name: 'Salwa ze Strzelby', cd: 0, desc: '105% ATK + 35% pancerza.', type: 'dmg_armor' },
-          { id: 'taunt',name: 'Prowokacja Bossa', cd: 2, desc: '+40 pancerza, zmniejsza atak wroga o 25%.', type: 'debuff_armor' },
-          { id: 'wall', name: 'Bariera Oddziału', cd: 3, desc: '+30 pancerza (w co-opie dla całej ekipy) + 90% ATK.', type: 'armor_hit' },
-          { id: 'med',  name: 'Apteczka Wojskowa', cd: 3, desc: 'Leczy 35% maks. HP.', type: 'heal_armor' }
+          { id: 's1', name: 'Ołów z Bliska', cd: 0, desc: '105% ATK + 35% pancerza.', type: 'dmg_armor' },
+          { id: 's2', name: 'Pancerne Natarcie', cd: 2, desc: 'Prowokacja bossa: +40 pancerza, -25% ATK wroga.', type: 'debuff_armor' },
+          { id: 's3', name: 'Tarcza Kordonu', cd: 3, desc: 'Tarcza drużynowa (+35 pancerza) + kontratak.', type: 'armor_hit' },
+          { id: 's4', name: 'Ogień Zaporowy', cd: 3, desc: 'Leczy 32% HP i osłabia wroga.', type: 'heal_hit' }
         ]
       }
     },
     {
-      id: 'snajper',
-      name: 'Snajper',
-      role: 'Krytyki / Uniki',
-      desc: 'Ogromne obrażenia krytyczne, oznaczanie słabych punktów i leczenie z krytów.',
-      base: { hp: 98, atk: 21, armor: 8, crit: 28 },
+      id: 'zwiadowca',
+      name: 'Zwiadowca',
+      role: 'Snajper / Krytyki',
+      desc: 'Wysokie krytyki, przebicie pancerza, uniki i kradzież życia z krytów.',
+      base: { hp: 100, atk: 21, armor: 8, crit: 28 },
       skills: {
         solo: [
-          { id: 'snipe', name: 'Precyzyjny Strzał', cd: 0, desc: '120% ATK (+20% szansy na kryt, kryt leczy 15% HP).', type: 'crit_shot' },
-          { id: 'mark',  name: 'Oznaczenie Celu', cd: 2, desc: '95% ATK + Krwawienie (3 tury) i +25% dmg.', type: 'bleed_hit' },
-          { id: 'hs',    name: 'Headshot z Gaussa', cd: 3, desc: 'Gwarantowany KRYT 185% ATK, ignoruje obronę.', type: 'gauss' },
-          { id: 'evade', name: 'Odskok w Cień', cd: 3, desc: 'Unik następnego ciosu + leczenie 22% HP.', type: 'dodge_heal' }
+          { id: 'z1', name: 'Strzał w Szczelinę', cd: 0, desc: '120% ATK (+20% szansy na kryt, kryt leczy 15% HP).', type: 'crit_shot' },
+          { id: 'z2', name: 'Znak Łowcy', cd: 2, desc: '100% ATK + Krwawienie (3 tury) i osłabienie.', type: 'bleed_hit' },
+          { id: 'z3', name: 'Cień Zgliszczy', cd: 3, desc: 'Unik następnego ciosu + leczenie 24% HP.', type: 'dodge_heal' },
+          { id: 'z4', name: 'Seria Przebijająca', cd: 3, desc: 'Gwarantowany KRYT 185% ATK, przebija pancerz.', type: 'gauss' }
         ],
         coop: [
-          { id: 'snipe', name: 'Precyzyjny Strzał', cd: 0, desc: '120% ATK (+20% szansy na kryt).', type: 'crit_shot' },
-          { id: 'mark',  name: 'Laserowy Znacznik', cd: 2, desc: 'Oznacza bossa (+30% dmg drużyny) + Krwawienie.', type: 'bleed_hit' },
-          { id: 'hs',    name: 'Headshot z Gaussa', cd: 3, desc: 'Gwarantowany KRYT 185% ATK.', type: 'gauss' },
-          { id: 'evade', name: 'Granat Dymny', cd: 3, desc: 'Unik następnego ataku i +15 pancerza.', type: 'dodge_heal' }
+          { id: 'z1', name: 'Strzał w Szczelinę', cd: 0, desc: '120% ATK (+20% kryt).', type: 'crit_shot' },
+          { id: 'z2', name: 'Znak Łowcy', cd: 2, desc: 'Oznacza słaby punkt (+25% dmg dla drużyny) + Krwawienie.', type: 'bleed_hit' },
+          { id: 'z3', name: 'Cień Zgliszczy', cd: 3, desc: 'Unik + leczenie 24% HP.', type: 'dodge_heal' },
+          { id: 'z4', name: 'Seria Przebijająca', cd: 3, desc: 'Gwarantowany KRYT 185% ATK.', type: 'gauss' }
         ]
       }
     },
@@ -87,83 +121,84 @@
       id: 'technik',
       name: 'Technik',
       role: 'Drony i Wieżyczki',
-      desc: 'Rozstawia wieżyczkę bijącą co turę i przejmującą część obrażeń — świetny solo.',
-      base: { hp: 112, atk: 16, armor: 14, crit: 14 },
+      desc: 'Wieżyczki, drony przejmujące część ciosów i miny EMP — świetny solo i w co-opie.',
+      base: { hp: 114, atk: 16, armor: 14, crit: 14 },
       skills: {
         solo: [
-          { id: 'emp',   name: 'Strzał EMP', cd: 0, desc: '110% ATK. Jeśli masz Drona, bije +30% mocniej.', type: 'emp_shot' },
-          { id: 'drone', name: 'Rozstaw Wieżyczkę', cd: 3, desc: 'Wieżyczka bije co turę za 65% ATK i blokuje 25% ciosu (4 tury).', type: 'summon_drone' },
-          { id: 'over',  name: 'Przeciążenie Rdzenia', cd: 3, desc: '150% ATK + odnawia tarcze i wieżyczkę.', type: 'overdrive' },
-          { id: 'rep',   name: 'Nanonaprawa', cd: 3, desc: 'Leczy 30% HP i dodaje +18 pancerza.', type: 'heal_armor' }
+          { id: 't1', name: 'Dron Zwiadowczy', cd: 0, desc: '110% ATK (+30% jeśli stoi Wieżyczka MK-I).', type: 'emp_shot' },
+          { id: 't2', name: 'Wieżyczka MK-I', cd: 3, desc: 'Bije co turę za 65% ATK i blokuje 25% ciosu (4 tury).', type: 'summon_drone' },
+          { id: 't3', name: 'Mina EMP', cd: 2, desc: '135% ATK + ogłuszenie na 1 turę.', type: 'stun_hit' },
+          { id: 't4', name: 'Przeciążenie Obwodu', cd: 3, desc: '145% ATK, +20 pancerza i leczy 24% HP.', type: 'overdrive' }
         ],
         coop: [
-          { id: 'emp',   name: 'Strzał EMP', cd: 0, desc: '110% ATK, osłabia atak wroga.', type: 'emp_shot' },
-          { id: 'drone', name: 'Dron Osłonowy', cd: 3, desc: 'Bije co turę za 60% ATK i chroni drużynę (4 tury).', type: 'summon_drone' },
-          { id: 'over',  name: 'Impuls Zakłócający', cd: 3, desc: '135% ATK + ogłuszenie wroga na 1 turę.', type: 'stun_hit' },
-          { id: 'rep',   name: 'Stacja Naprawcza', cd: 3, desc: 'Leczy 30% HP i +20 pancerza.', type: 'heal_armor' }
+          { id: 't1', name: 'Dron Zwiadowczy', cd: 0, desc: '110% ATK, osłabia cel.', type: 'emp_shot' },
+          { id: 't2', name: 'Wieżyczka MK-I', cd: 3, desc: 'Bije co turę za 65% ATK i osłania ekipę (4 tury).', type: 'summon_drone' },
+          { id: 't3', name: 'Mina EMP', cd: 2, desc: 'Ogłuszenie wroga i -25% obrażeń.', type: 'stun_hit' },
+          { id: 't4', name: 'Przeciążenie Obwodu', cd: 3, desc: 'Naprawa pancerza (+25) i leczenie 28% HP.', type: 'overdrive' }
         ]
       }
     },
     {
       id: 'anomalista',
       name: 'Anomalista',
-      role: 'Mag Strefy / Radiacja',
-      desc: 'Ładuje własną Radiację (+12% obrażeń za ładunek) i pali wrogów anomaliami.',
-      base: { hp: 104, atk: 20, armor: 10, crit: 18 },
+      role: 'Artefakty / Radiacja',
+      desc: 'Im wyższe własne napromieniowanie (+12% DMG/ładunek), tym potężniejsze anomalie.',
+      base: { hp: 106, atk: 20, armor: 10, crit: 18 },
       skills: {
         solo: [
-          { id: 'bolt',  name: 'Wyładowanie Elektro', cd: 0, desc: '115% ATK (+1 ładunek Radiacji = +12% dmg).', type: 'rad_bolt' },
-          { id: 'grav',  name: 'Wir Grawitacyjny', cd: 2, desc: '145% ATK + skażenie (3 tury) i +1 Radiacji.', type: 'rad_dot' },
-          { id: 'nova',  name: 'Detonacja Emisji', cd: 3, desc: 'Zużywa Radiację: 130% + 45% ATK za każdy ładunek!', type: 'rad_nova' },
-          { id: 'shld',  name: 'Tarcza z Artefaktu', cd: 3, desc: 'Leczy 28% HP i daje +22 pancerza.', type: 'heal_armor' }
+          { id: 'a1', name: 'Wyładowanie Elektro', cd: 0, desc: '115% ATK (+1 ładunek Radiacji = +12% DMG).', type: 'rad_bolt' },
+          { id: 'a2', name: 'Fala Grawitacyjna', cd: 2, desc: '140% ATK + skażenie (3 tury) i +1 Radiacji.', type: 'rad_dot' },
+          { id: 'a3', name: 'Płaszcz Izotopowy', cd: 3, desc: 'Leczy 30% HP i daje +24 pancerza.', type: 'heal_armor' },
+          { id: 'a4', name: 'Rozbłysk Emisji', cd: 3, desc: 'Zużywa Radiację: 130% + 45% ATK za każdy ładunek!', type: 'rad_nova' }
         ],
         coop: [
-          { id: 'bolt',  name: 'Wyładowanie Elektro', cd: 0, desc: '115% ATK (+1 Radiacji).', type: 'rad_bolt' },
-          { id: 'grav',  name: 'Pole Spowalniające', cd: 2, desc: '130% ATK + ogłuszenie na 1 turę.', type: 'stun_hit' },
-          { id: 'nova',  name: 'Detonacja Emisji', cd: 3, desc: 'Potężny wybuch zależny od Radiacji.', type: 'rad_nova' },
-          { id: 'shld',  name: 'Bariera Anomalii', cd: 3, desc: 'Leczy 28% HP i +25 pancerza.', type: 'heal_armor' }
+          { id: 'a1', name: 'Wyładowanie Elektro', cd: 0, desc: '115% ATK (+1 Radiacji).', type: 'rad_bolt' },
+          { id: 'a2', name: 'Fala Grawitacyjna', cd: 2, desc: '130% ATK + ogłuszenie (kontrola tłumu).', type: 'stun_hit' },
+          { id: 'a3', name: 'Płaszcz Izotopowy', cd: 3, desc: 'Leczy 30% HP i +26 pancerza.', type: 'heal_armor' },
+          { id: 'a4', name: 'Rozbłysk Emisji', cd: 3, desc: 'Wybuch AoE skalowany Radiacją.', type: 'rad_nova' }
         ]
       }
     },
     {
       id: 'chemik',
       name: 'Chemik',
-      role: 'Toksyny i Wsparcie',
-      desc: 'Solo topi wrogów kwasem i trucizną (lecząc się z DoT), w co-opie daje stymulanty.',
-      base: { hp: 110, atk: 17, armor: 11, crit: 15 },
+      role: 'Kwas / Wsparcie',
+      desc: 'Solo topi wrogów kwasem i truciznami z samoleczeniem z DoT; w co-opie daje stymulanty.',
+      base: { hp: 112, atk: 17, armor: 11, crit: 15 },
       skills: {
         solo: [
-          { id: 'acid',  name: 'Strzał Kwasowy', cd: 0, desc: '100% ATK + nakłada Truciznę (bije 3 tury i leczy Cię).', type: 'poison_hit' },
-          { id: 'gas',   name: 'Granat Toksyczny', cd: 2, desc: '115% ATK + 2 warstwy Trucizny (DoT).', type: 'poison_heavy' },
-          { id: 'det',   name: 'Reakcja Łańcuchowa', cd: 3, desc: '125% ATK + potężny wybuch za każdą warstwę Trucizny!', type: 'poison_det' },
-          { id: 'stim',  name: 'Stymulant Anty-Rad', cd: 3, desc: 'Leczy 42% maks. HP i +12 pancerza.', type: 'heal_armor' }
+          { id: 'c1', name: 'Kwasowy Rozpylacz', cd: 0, desc: '100% ATK + Trucizna (bije co turę i leczy Cię).', type: 'poison_hit' },
+          { id: 'c2', name: 'Chmura Skażenia', cd: 2, desc: '115% ATK + 3 warstwy Trucizny i -25% ATK wroga.', type: 'poison_heavy' },
+          { id: 'c3', name: 'Zastrzyk Stymulantu', cd: 3, desc: 'Leczy 42% maks. HP i +14 pancerza.', type: 'heal_armor' },
+          { id: 'c4', name: 'Katalizator Toksyn', cd: 3, desc: '125% ATK + wybuch za każdą warstwę Trucizny!', type: 'poison_det' }
         ],
         coop: [
-          { id: 'acid',  name: 'Strzał Kwasowy', cd: 0, desc: '100% ATK + Trucizna.', type: 'poison_hit' },
-          { id: 'gas',   name: 'Chmura Osłabiająca', cd: 2, desc: '100% ATK + Trucizna i -25% ataku bossa.', type: 'poison_heavy' },
-          { id: 'det',   name: 'Dopalacz Drużyny', cd: 3, desc: '130% ATK + leczenie 25% HP.', type: 'heal_armor' },
-          { id: 'stim',  name: 'Stymulant Polowy', cd: 3, desc: 'Leczy 45% maks. HP.', type: 'heal_armor' }
+          { id: 'c1', name: 'Kwasowy Rozpylacz', cd: 0, desc: '100% ATK + Trucizna.', type: 'poison_hit' },
+          { id: 'c2', name: 'Chmura Skażenia', cd: 2, desc: 'Osłabia bossa (-25% ATK) i nakłada Truciznę.', type: 'poison_heavy' },
+          { id: 'c3', name: 'Zastrzyk Stymulantu', cd: 3, desc: 'Leczy 45% HP i czyści radiację drużyny.', type: 'heal_armor' },
+          { id: 'c4', name: 'Katalizator Toksyn', cd: 3, desc: 'Wybuch toksyn + wzmocnienie ekipy.', type: 'poison_det' }
         ]
       }
     }
   ];
 
+  // Enemies & Bosses from /workspace/gra-strefa/fabula-akt1.md
   const MOBS = [
-    { name: 'Ślepy Pies Strefy', hp: 58, atk: 11, art: 'hound' },
-    { name: 'Snork z Kanałów',   hp: 72, atk: 14, art: 'mutant' },
-    { name: 'Bandyta z Kordonu', hp: 66, atk: 13, art: 'stalker' },
-    { name: 'Dron Zwiadowczy',   hp: 62, atk: 15, art: 'drone' }
+    { name: 'Ślepy Ogar',           hp: 58, atk: 11, art: 'hound' },
+    { name: 'Maruder Kordonu',      hp: 66, atk: 13, art: 'stalker' },
+    { name: 'Zainfekowany Monter',  hp: 74, atk: 14, art: 'mutant' },
+    { name: 'Skoczek Anomalii',     hp: 62, atk: 15, art: 'drone' }
   ];
 
   const SIDE_BOSSES = [
-    { name: 'Krwawy Szpon (Rzadki Mutant Alfa)', hp: 145, atk: 21, art: 'sideboss', tag: 'RZADKI SIDE-BOSS' },
-    { name: 'Szept (Zmutowany Kontroler)',       hp: 138, atk: 23, art: 'sideboss', tag: 'RZADKI SIDE-BOSS' },
-    { name: 'Kruk — Renegat w Egzoszkielecie',   hp: 152, atk: 20, art: 'stalker',  tag: 'RZADKI SIDE-BOSS' }
+    { name: 'Rzeźnik z Kotłowni', hp: 148, atk: 21, art: 'sideboss', tag: 'RZADKI SIDE-BOSS' },
+    { name: 'Węzeł-09',           hp: 140, atk: 22, art: 'drone',    tag: 'RZADKI SIDE-BOSS' },
+    { name: 'Widmo Torowiska',    hp: 136, atk: 23, art: 'sideboss', tag: 'RZADKI SIDE-BOSS' }
   ];
 
   const ACT_BOSS = {
-    name: 'KOLOS Z REAKTORA 4',
-    hp: 215,
+    name: 'Nadzorca „Krab-7”',
+    hp: 220,
     atk: 25,
     art: 'boss',
     tag: 'BOSS AKTU I'
@@ -172,7 +207,6 @@
   let state = null;
   let combat = null;
 
-  // ---------- HELPERS ----------
   const $ = (id) => document.getElementById(id);
   const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -190,13 +224,8 @@
     return null;
   }
 
-  function getClassDef(id) {
-    return CLASSES.find(c => c.id === id) || CLASSES[0];
-  }
-
-  function getDiff() {
-    return DIFFICULTIES[state.difficulty] || DIFFICULTIES[0];
-  }
+  const getClassDef = (id) => CLASSES.find(c => c.id === id) || CLASSES[0];
+  const getDiff = () => DIFFICULTIES[state.difficulty] || DIFFICULTIES[0];
 
   function computeHeroStats() {
     const cls = getClassDef(state.classId);
@@ -213,32 +242,40 @@
       atk += item.stats.atk || 0;
       armor += item.stats.armor || 0;
       crit += item.stats.crit || 0;
-      if (item.perk) perks.add(item.perk.id);
+      (item.perks || []).forEach(p => perks.add(p.id));
     });
     crit = Math.min(85, crit);
     return { maxHp, atk, armor, crit, perks };
   }
 
-  // ---------- LOOT GENERATOR ----------
+  // ---------- LOOT GENERATOR (matches balans-i-loot.json) ----------
   function rollRarity(source = 'mob') {
     const diff = getDiff();
-    let w = [...diff.weights];
+    let w = [...diff.weights]; // [common, uncommon, epic, legendary, godlike]
+    let minIdx = 0;
+
     if (source === 'side') {
-      // Rare side boss: huge boost to Epic, Legendary, Godlike
-      w[0] *= 0.25; w[1] *= 0.5; w[2] *= 1.4; w[3] *= 3.0; w[4] *= 3.5;
+      minIdx = diff.id === 0 ? 1 : 2; // Uncommon on Zwiad, Epic on higher
+      w[3] *= 4.0;
+      w[4] *= 4.0;
     } else if (source === 'boss') {
-      // Act boss: guaranteed Epic+
-      w[0] = 0; w[1] = 0; w[2] *= 1.2; w[3] *= 3.2; w[4] *= 4.0;
+      minIdx = diff.id === 0 ? 2 : 3; // Epic on Zwiad, Legendary on higher
+      w[3] *= 6.0;
+      w[4] *= 6.0;
     } else if (source === 'cache') {
-      w[0] *= 0.6; w[2] *= 1.4; w[3] *= 1.8; w[4] *= 2.0;
+      minIdx = 1;
+      w[3] *= 1.8;
+      w[4] *= 2.0;
     }
+
+    for (let i = 0; i < minIdx; i++) w[i] = 0;
     const sum = w.reduce((a, b) => a + b, 0);
     let r = Math.random() * sum;
     for (let i = 0; i < w.length; i++) {
       r -= w[i];
       if (r <= 0) return RARITIES[i];
     }
-    return RARITIES[0];
+    return RARITIES[minIdx];
   }
 
   function generateItem(source = 'mob') {
@@ -249,10 +286,10 @@
 
     const stats = {};
     const pool = ['atk', 'hp', 'armor', 'crit'];
-    // Primary stat by slot
     const primary = slot.id === 'weapon' ? 'atk' : slot.id === 'suit' ? 'armor' : slot.id === 'artifact' ? 'hp' : 'crit';
+    const affixCount = rand(rarity.affixRange[0], rarity.affixRange[1]);
     const chosen = [primary];
-    while (chosen.length < rarity.affixes) {
+    while (chosen.length < affixCount) {
       const cand = pick(pool);
       if (!chosen.includes(cand)) chosen.push(cand);
     }
@@ -265,34 +302,39 @@
       if (st === 'crit') stats.crit = Math.min(28, Math.max(2, Math.round(rand(2, 4) * (1 + rarity.statMult * 0.35) * weight)));
     });
 
-    const perk = rarity.perk ? pick(UNIQUE_PERKS) : null;
-    const prefix = pick(PREFIXES[rarity.id]);
-    const baseName = pick(slot.bases);
+    const perks = [];
+    const perkPool = [...UNIQUE_PERKS].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < rarity.passives; i++) perks.push(perkPool[i]);
+
+    const baseName = pick(ITEM_NAMES[rarity.id][slot.id]);
+    const displayName = (rarity.id === 'legendary' || rarity.id === 'godlike')
+      ? `${baseName} ${pick(SUFFIXES)}`
+      : `${pick(PREFIXES)} ${baseName}`;
 
     return {
       uid: 'it_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-      name: `${prefix} ${baseName}`,
+      name: displayName,
       slot: slot.id,
       slotLabel: slot.label,
       rarity: rarity.id,
       rarityName: rarity.name,
       rarityPl: rarity.pl,
       stats,
-      perk,
+      perks,
       scrap: Math.round(rarity.scrap * diff.lootMult)
     };
   }
 
-  // ---------- RNG MAP GENERATOR (5x5) ----------
+  // ---------- RNG MAP GENERATOR (8–12 rooms per floor) ----------
   function generateMap() {
     const size = 5;
+    const targetRooms = rand(8, 12);
     const grid = Array.from({ length: size }, (_, y) =>
       Array.from({ length: size }, (_, x) => ({
         x, y, active: false, type: 'empty', cleared: false, seen: false
       }))
     );
 
-    // Random walk from (0,2) to (4,2) + branches
     let cx = 0, cy = 2;
     grid[cy][cx].active = true;
     grid[cy][cx].type = 'start';
@@ -302,7 +344,7 @@
     const path = [[cx, cy]];
     while (cx < size - 1) {
       const moves = [];
-      if (cx < size - 1) moves.push([cx + 1, cy], [cx + 1, cy]); // bias right
+      if (cx < size - 1) moves.push([cx + 1, cy], [cx + 1, cy]);
       if (cy > 0 && !grid[cy - 1][cx].active) moves.push([cx, cy - 1]);
       if (cy < size - 1 && !grid[cy + 1][cx].active) moves.push([cx, cy + 1]);
       const [nx, ny] = pick(moves);
@@ -313,60 +355,48 @@
     const [bx, by] = path[path.length - 1];
     grid[by][bx].type = 'boss';
 
-    // Add 5-7 random side rooms connected to active rooms
-    let extra = rand(5, 7);
     let guard = 0;
-    while (extra > 0 && guard < 80) {
+    while (path.length < targetRooms && guard < 120) {
       guard++;
       const [rx, ry] = pick(path);
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      const [dx, dy] = pick(dirs);
+      const [dx, dy] = pick([[1,0],[-1,0],[0,1],[0,-1]]);
       const nx = rx + dx, ny = ry + dy;
       if (nx >= 0 && nx < size && ny >= 0 && ny < size && !grid[ny][nx].active) {
         grid[ny][nx].active = true;
         path.push([nx, ny]);
-        extra--;
       }
     }
 
-    // Populate rooms
-    const candidates = path.filter(([x, y]) => grid[y][x].type === 'empty');
-    // Shuffle candidates
-    candidates.sort(() => Math.random() - 0.5);
-
-    // 1 campfire, 1-2 loot caches, RNG chance (65%) for 1 Rare Side Boss (+25% chance for 2nd!)
+    const candidates = path.filter(([x, y]) => grid[y][x].type === 'empty').sort(() => Math.random() - 0.5);
     let idx = 0;
     if (candidates[idx]) { const [x, y] = candidates[idx++]; grid[y][x].type = 'camp'; }
     const caches = rand(1, 2);
     for (let i = 0; i < caches && candidates[idx]; i++) {
       const [x, y] = candidates[idx++]; grid[y][x].type = 'loot';
     }
-    if (Math.random() < 0.75 && candidates[idx]) {
-      const [x, y] = candidates[idx++]; grid[y][x].type = 'side';
-    }
-    if (Math.random() < 0.25 && candidates[idx]) {
+    // Side boss chance from balans-i-loot.json (18% -> 40%)
+    const diff = getDiff();
+    if (Math.random() < diff.sideChance && candidates[idx]) {
       const [x, y] = candidates[idx++]; grid[y][x].type = 'side';
     }
     while (candidates[idx]) {
       const [x, y] = candidates[idx++]; grid[y][x].type = 'mob';
     }
 
-    state.map = { size, grid, px: 0, py: 2, seed: rand(1000, 9999) };
+    const zoneName = pick(ZONES);
+    state.map = { size, grid, px: 0, py: 2, seed: rand(1000, 9999), zoneName, rooms: path.length };
     revealNeighbors(0, 2);
-    log(`Wygenerowano nową mapę RNG #${state.map.seed} (poziom: ${getDiff().name}).`, 'warn');
+    log(`Strefa: ${zoneName} (mapa RNG #${state.map.seed}, ${path.length} sektorów, poziom: ${diff.name}).`, 'warn');
   }
 
   function revealNeighbors(x, y) {
     const { size, grid } = state.map;
     [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => {
       const nx = x + dx, ny = y + dy;
-      if (nx >= 0 && nx < size && ny >= 0 && ny < size && grid[ny][nx].active) {
-        grid[ny][nx].seen = true;
-      }
+      if (nx >= 0 && nx < size && ny >= 0 && ny < size && grid[ny][nx].active) grid[ny][nx].seen = true;
     });
   }
 
-  // ---------- LOGGING & VFX ----------
   function log(msg, cls = '') {
     const box = $('logBox');
     const div = document.createElement('div');
@@ -406,11 +436,10 @@
       if (enemy.art === 'boss') {
         entitySvg = `
           <g transform="translate(180,108)">
-            <ellipse cx="0" cy="54" rx="58" ry="12" fill="rgba(0,0,0,0.65)"/>
-            <rect x="-36" y="-42" width="72" height="84" rx="14" fill="#2c1616" stroke="#ef4444" stroke-width="2.5"/>
-            <rect x="-54" y="-26" width="18" height="58" rx="6" fill="#211212" stroke="#b91c1c" stroke-width="2"/>
-            <rect x="36" y="-26" width="18" height="58" rx="6" fill="#211212" stroke="#b91c1c" stroke-width="2"/>
-            <circle cx="0" cy="-50" r="20" fill="#1c1111" stroke="#ef4444" stroke-width="2"/>
+            <ellipse cx="0" cy="54" rx="60" ry="12" fill="rgba(0,0,0,0.65)"/>
+            <rect x="-38" y="-42" width="76" height="84" rx="14" fill="#2c1616" stroke="#ef4444" stroke-width="2.5"/>
+            <path d="M-38,-10 L-62,-28 L-56,16 Z M38,-10 L62,-28 L56,16 Z" fill="#211212" stroke="#b91c1c" stroke-width="2"/>
+            <circle cx="0" cy="-50" r="19" fill="#1c1111" stroke="#ef4444" stroke-width="2"/>
             <rect x="-12" y="-54" width="24" height="7" rx="3" fill="#ef4444"/>
             <circle cx="0" cy="-6" r="14" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2"/>
             <circle cx="0" cy="-6" r="6" fill="#ef4444"/>
@@ -428,7 +457,7 @@
         entitySvg = `
           <g transform="translate(180,96)">
             <ellipse cx="0" cy="60" rx="34" ry="8" fill="rgba(0,0,0,0.5)"/>
-            <polygon points="0,-32 38,-6 24,22 -24,22 -38,-6" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <polygon points="0,-32 38,-6 24,22 -24,22 -38,-6" fill="#1e293b" stroke="${isSide ? '#eab308' : '#38bdf8'}" stroke-width="2"/>
             <circle cx="0" cy="-4" r="11" fill="#0f172a" stroke="#ef4444" stroke-width="2"/>
             <circle cx="0" cy="-4" r="5" fill="#ef4444"/>
           </g>`;
@@ -443,7 +472,6 @@
             <line x1="14" y1="6" x2="46" y2="-4" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
           </g>`;
       } else {
-        // hound / mutant
         entitySvg = `
           <g transform="translate(180,116)">
             <ellipse cx="0" cy="44" rx="40" ry="9" fill="rgba(0,0,0,0.6)"/>
@@ -469,7 +497,6 @@
         </g>`;
     }
 
-    // Player turret indicator if active in combat
     const droneSvg = (combat && combat.droneTurns > 0)
       ? `<g transform="translate(56,145)">
            <rect x="-16" y="-10" width="32" height="20" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
@@ -484,14 +511,12 @@
         </radialGradient>
       </defs>
       <rect width="360" height="200" fill="#0a0f0c"/>
-      <!-- FPP Corridor perspective -->
       <polygon points="0,0 110,55 110,145 0,200" fill="#131b15" stroke="#223025" stroke-width="1.5"/>
       <polygon points="360,0 250,55 250,145 360,200" fill="#131b15" stroke="#223025" stroke-width="1.5"/>
       <polygon points="0,200 110,145 250,145 360,200" fill="#0d130f" stroke="#1e2a21" stroke-width="1"/>
       <polygon points="0,0 110,55 250,55 360,0" fill="#0c110e"/>
       <rect x="110" y="55" width="140" height="90" fill="#090d0a" stroke="#253428" stroke-width="1.5"/>
       <rect width="360" height="200" fill="url(#fogG)"/>
-      <!-- Radiation specks -->
       <circle cx="70" cy="40" r="1.5" fill="${accent}" opacity="0.6"/>
       <circle cx="290" cy="65" r="1.5" fill="${accent}" opacity="0.5"/>
       <circle cx="145" cy="30" r="1.2" fill="${accent}" opacity="0.4"/>
@@ -500,44 +525,41 @@
     `;
   }
 
-  // ---------- COMBAT ENGINE ----------
+  // ---------- COMBAT ----------
   function startCombat(type) {
     const diff = getDiff();
     const lvlScale = 1 + (state.level - 1) * 0.14;
-    let tmpl;
-    let isSide = false, isBoss = false;
+    let tmpl, isSide = false, isBoss = false, affix = null;
 
     if (type === 'side') {
       tmpl = pick(SIDE_BOSSES);
+      affix = pick(SIDE_AFFIXES);
       isSide = true;
-      log(`ALARM RADARU! Napotkano rzadkiego Side-Bossa: ${tmpl.name}!`, 'warn');
+      log(`ALARM! Rzadki Side-Boss: ${tmpl.name} [${affix}]! (4× szansa na Legendary/Godlike)`, 'warn');
     } else if (type === 'boss') {
       tmpl = ACT_BOSS;
       isBoss = true;
-      log(`BOSS AKTU I: ${tmpl.name} zagradza drogę do kolejnego poziomu trudności!`, 'bad');
+      log(`BOSS AKTU I: ${tmpl.name} broni przekaźnika w Zajezdni „Wschód”!`, 'bad');
     } else {
       tmpl = pick(MOBS);
-      log(`Starcie FPP: ${tmpl.name} wyskakuje z ciemności!`, 'warn');
+      log(`Starcie FPP: ${tmpl.name} wychodzi z mroku!`, 'warn');
     }
 
-    const maxHp = Math.round(tmpl.hp * diff.hpMult * lvlScale);
-    const atk = Math.round(tmpl.atk * diff.dmgMult * lvlScale);
-    const heroStats = computeHeroStats();
+    let maxHp = Math.round(tmpl.hp * diff.hpMult * lvlScale);
+    let atk = Math.round(tmpl.atk * diff.dmgMult * lvlScale);
+    if (affix === 'Pancerny') maxHp = Math.round(maxHp * 1.25);
+    if (affix === 'Furia') atk = Math.round(atk * 1.2);
 
+    const heroStats = computeHeroStats();
     combat = {
       enemy: {
-        name: tmpl.name,
+        name: affix ? `${tmpl.name} [${affix}]` : tmpl.name,
         tag: tmpl.tag || 'WRÓG STREFY',
         art: tmpl.art,
-        maxHp,
-        hp: maxHp,
-        atk,
-        isSide,
-        isBoss,
-        poison: 0,
-        bleed: 0,
-        stun: 0,
-        weak: 0
+        affix,
+        maxHp, hp: maxHp, atk,
+        isSide, isBoss,
+        poison: 0, bleed: 0, stun: 0, weak: 0
       },
       cds: {},
       radStacks: 0,
@@ -553,15 +575,11 @@
   }
 
   function useSkill(skill) {
-    if (!combat) return;
-    if ((combat.cds[skill.id] || 0) > 0) return;
+    if (!combat || (combat.cds[skill.id] || 0) > 0) return;
 
     const stats = computeHeroStats();
     const e = combat.enemy;
-    let dmg = 0;
-    let isCrit = false;
-
-    // Radiation passive for Anomalista
+    let dmg = 0, isCrit = false;
     const radMult = 1 + combat.radStacks * 0.12;
 
     const calcDmg = (mult, bonusCrit = 0, forceCrit = false, flatBonus = 0) => {
@@ -570,37 +588,30 @@
       const critChance = stats.crit + bonusCrit;
       if (forceCrit || Math.random() * 100 < critChance) {
         isCrit = true;
-        base *= 1.65;
+        base *= stats.perks.has('critBoost') ? 1.9 : 1.65;
       }
       return Math.max(1, Math.round(base * (0.92 + Math.random() * 0.16)));
     };
 
     switch (skill.type) {
-      case 'dmg_armor':
-        dmg = calcDmg(1.15, 0, false, combat.armor * 0.4);
+      case 'dmg_armor': dmg = calcDmg(1.15, 0, false, combat.armor * 0.45); break;
+      case 'armor_hit': combat.armor += 30; dmg = calcDmg(0.85); log('+30 pancerza i kontratak!', 'good'); break;
+      case 'debuff_armor': combat.armor += 40; e.weak = 2; dmg = calcDmg(0.65); log('Prowokacja: +40 pancerza, -25% ATK wroga.', 'good'); break;
+      case 'stun_hit': dmg = calcDmg(1.45, 0, false, combat.armor * 0.35); e.stun = 1; log('Ogłuszenie! Wróg traci turę.', 'good'); break;
+      case 'heal_hit': {
+        const h = Math.round(stats.maxHp * 0.32);
+        state.hp = Math.min(stats.maxHp, state.hp + h);
+        combat.armor += 16;
+        dmg = calcDmg(0.95);
+        log(`Leczenie +${h} HP, +16 pancerza i ogień zaporowy.`, 'good');
         break;
-      case 'armor_hit':
-        combat.armor += 26;
-        dmg = calcDmg(0.85);
-        log(`+${26} pancerza i kontratak!`, 'good');
-        break;
-      case 'debuff_armor':
-        combat.armor += 36;
-        e.weak = 2;
-        dmg = calcDmg(0.6);
-        log(`Prowokacja: +36 pancerza, wróg osłabiony (-25% ATK).`, 'good');
-        break;
-      case 'stun_hit':
-        dmg = calcDmg(1.55, 0, false, combat.armor * 0.45);
-        e.stun = 1;
-        log(`Ogłuszenie! Wróg traci następną turę.`, 'good');
-        break;
+      }
       case 'heal_armor': {
-        const heal = Math.round(stats.maxHp * 0.36);
-        state.hp = Math.min(stats.maxHp, state.hp + heal);
-        combat.armor += 14;
-        floatText(`+${heal} HP`, '#22c55e');
-        log(`Leczenie +${heal} HP oraz +14 pancerza.`, 'good');
+        const h = Math.round(stats.maxHp * 0.38);
+        state.hp = Math.min(stats.maxHp, state.hp + h);
+        combat.armor += 20;
+        floatText(`+${h} HP`, '#22c55e');
+        log(`Regeneracja +${h} HP i +20 pancerza.`, 'good');
         break;
       }
       case 'crit_shot':
@@ -608,66 +619,35 @@
         if (isCrit) {
           const h = Math.round(stats.maxHp * 0.15);
           state.hp = Math.min(stats.maxHp, state.hp + h);
-          log(`Krytyk Snajpera! Leczenie +${h} HP.`, 'good');
+          log(`Krytyk Zwiadowcy! Kradzież życia +${h} HP.`, 'good');
         }
         break;
-      case 'bleed_hit':
-        dmg = calcDmg(0.95, 10);
-        e.bleed = Math.min(5, e.bleed + 3);
-        log(`Wróg krwawi!`, 'warn');
-        break;
-      case 'gauss':
-        dmg = calcDmg(1.85, 0, true);
-        break;
+      case 'bleed_hit': dmg = calcDmg(1.0, 10); e.bleed = Math.min(5, e.bleed + 3); e.weak = 2; log('Znak Łowcy: krwawienie i osłabienie!', 'warn'); break;
+      case 'gauss': dmg = calcDmg(1.85, 0, true); break;
       case 'dodge_heal': {
         combat.dodgeNext = true;
-        const h = Math.round(stats.maxHp * 0.22);
+        const h = Math.round(stats.maxHp * 0.24);
         state.hp = Math.min(stats.maxHp, state.hp + h);
         floatText(`UNIK +${h}`, '#38bdf8');
-        log(`Przygotowano unik następnego ataku i +${h} HP.`, 'good');
+        log(`Cień Zgliszczy: unik + ${h} HP.`, 'good');
         break;
       }
-      case 'emp_shot':
-        dmg = calcDmg(combat.droneTurns > 0 ? 1.4 : 1.1);
-        break;
-      case 'summon_drone':
-        combat.droneTurns = 4;
-        dmg = calcDmg(0.65);
-        log(`Wieżyczka bojowa aktywna na 4 tury!`, 'good');
-        break;
-      case 'overdrive':
-        dmg = calcDmg(1.5);
-        combat.armor += 16;
+      case 'emp_shot': dmg = calcDmg(combat.droneTurns > 0 ? 1.4 : 1.1); break;
+      case 'summon_drone': combat.droneTurns = 4; dmg = calcDmg(0.65); log('Wieżyczka MK-I aktywna (4 tury)!', 'good'); break;
+      case 'overdrive': {
+        const h = Math.round(stats.maxHp * 0.24);
+        state.hp = Math.min(stats.maxHp, state.hp + h);
+        combat.armor += 20;
+        dmg = calcDmg(1.45);
         if (combat.droneTurns > 0) combat.droneTurns += 2;
         break;
-      case 'rad_bolt':
-        combat.radStacks = Math.min(5, combat.radStacks + 1);
-        dmg = calcDmg(1.15);
-        break;
-      case 'rad_dot':
-        combat.radStacks = Math.min(5, combat.radStacks + 1);
-        e.poison = Math.min(6, e.poison + 2);
-        dmg = calcDmg(1.4);
-        break;
-      case 'rad_nova':
-        dmg = calcDmg(1.3 + combat.radStacks * 0.45);
-        log(`Detonacja ${combat.radStacks} ładunków Radiacji!`, 'warn');
-        combat.radStacks = 0;
-        break;
-      case 'poison_hit':
-        dmg = calcDmg(1.0);
-        e.poison = Math.min(6, e.poison + 2);
-        break;
-      case 'poison_heavy':
-        dmg = calcDmg(1.15);
-        e.poison = Math.min(6, e.poison + 3);
-        e.weak = 2;
-        break;
-      case 'poison_det':
-        dmg = calcDmg(1.25 + e.poison * 0.35);
-        log(`Reakcja łańcuchowa z ${e.poison} warstw Trucizny!`, 'warn');
-        e.poison = Math.max(0, e.poison - 2);
-        break;
+      }
+      case 'rad_bolt': combat.radStacks = Math.min(5, combat.radStacks + 1); dmg = calcDmg(1.15); break;
+      case 'rad_dot': combat.radStacks = Math.min(5, combat.radStacks + 1); e.poison = Math.min(6, e.poison + 2); dmg = calcDmg(1.4); break;
+      case 'rad_nova': dmg = calcDmg(1.3 + combat.radStacks * 0.45); log(`Rozbłysk Emisji (${combat.radStacks} ład. Radiacji)!`, 'warn'); combat.radStacks = 0; break;
+      case 'poison_hit': dmg = calcDmg(1.0); e.poison = Math.min(6, e.poison + 2); break;
+      case 'poison_heavy': dmg = calcDmg(1.15); e.poison = Math.min(6, e.poison + 3); e.weak = 2; break;
+      case 'poison_det': dmg = calcDmg(1.25 + e.poison * 0.35); log(`Katalizator Toksyn (${e.poison} warstw)!`, 'warn'); e.poison = Math.max(0, e.poison - 2); break;
     }
 
     if (skill.cd > 0) combat.cds[skill.id] = skill.cd + 1;
@@ -677,31 +657,25 @@
       flashViewport();
       floatText(isCrit ? `KRYT ${dmg}!` : `-${dmg}`, isCrit ? '#fde047' : '#ffffff');
       if (stats.perks.has('lifesteal')) {
-        const ls = Math.max(1, Math.round(dmg * 0.12));
-        state.hp = Math.min(stats.maxHp, state.hp + ls);
+        state.hp = Math.min(stats.maxHp, state.hp + Math.max(1, Math.round(dmg * 0.12)));
       }
     }
 
-    // End-of-player-turn passive effects (Drone, DoTs, Perks)
     if (e.hp > 0 && combat.droneTurns > 0) {
       const dDmg = Math.max(1, Math.round(stats.atk * 0.65));
       e.hp = Math.max(0, e.hp - dDmg);
       combat.droneTurns--;
-      log(`Wieżyczka strzela za ${dDmg} obrażeń.`, 'good');
+      log(`Wieżyczka MK-I trafia za ${dDmg}.`, 'good');
     }
     if (e.hp > 0 && stats.perks.has('radNova')) {
-      const rDmg = Math.max(1, Math.round(stats.atk * 0.15));
-      e.hp = Math.max(0, e.hp - rDmg);
+      e.hp = Math.max(0, e.hp - Math.max(1, Math.round(stats.atk * 0.15)));
     }
     if (e.hp > 0 && e.poison > 0) {
       const pDmg = Math.max(2, Math.round(stats.atk * 0.32 * Math.min(4, e.poison)));
       e.hp = Math.max(0, e.hp - pDmg);
       e.poison--;
-      if (state.classId === 'chemik') {
-        const h = Math.max(2, Math.round(pDmg * 0.45));
-        state.hp = Math.min(stats.maxHp, state.hp + h);
-      }
-      log(`Trucizna/skażenie zadaje ${pDmg} obrażeń.`, 'good');
+      if (state.classId === 'chemik') state.hp = Math.min(stats.maxHp, state.hp + Math.max(2, Math.round(pDmg * 0.45)));
+      log(`Trucizna/kwas zadaje ${pDmg} obrażeń.`, 'good');
     }
     if (e.hp > 0 && e.bleed > 0) {
       const bDmg = Math.max(2, Math.round(stats.atk * 0.38));
@@ -710,50 +684,46 @@
       log(`Krwawienie zadaje ${bDmg} obrażeń.`, 'warn');
     }
 
-    // Tick cooldowns
-    Object.keys(combat.cds).forEach(k => {
-      if (combat.cds[k] > 0) combat.cds[k]--;
-    });
+    Object.keys(combat.cds).forEach(k => { if (combat.cds[k] > 0) combat.cds[k]--; });
 
-    if (e.hp <= 0) {
-      winCombat();
-      return;
+    if (e.hp <= 0) { winCombat(); return; }
+
+    // Side-boss passive Regeneration
+    if (e.affix === 'Regeneracja') {
+      const rg = Math.round(e.maxHp * 0.05);
+      e.hp = Math.min(e.maxHp, e.hp + rg);
     }
 
-    // Enemy turn
     if (e.stun > 0) {
       e.stun--;
-      log(`${e.name} jest ogłuszony i traci turę!`, 'good');
+      log(`${e.name} jest ogłuszony!`, 'good');
     } else if (combat.dodgeNext) {
       combat.dodgeNext = false;
-      log(`Zwinny unik! ${e.name} pudłuje.`, 'good');
+      log(`Unik! ${e.name} pudłuje.`, 'good');
     } else {
       let eDmg = Math.round(e.atk * (0.9 + Math.random() * 0.2));
       if (e.weak > 0) { eDmg = Math.round(eDmg * 0.75); e.weak--; }
       if (combat.droneTurns > 0) eDmg = Math.round(eDmg * 0.75);
-
       const absorbed = Math.min(combat.armor, Math.round(eDmg * 0.65));
       combat.armor = Math.max(0, combat.armor - absorbed);
       const hpLoss = Math.max(1, eDmg - absorbed);
       state.hp = Math.max(0, state.hp - hpLoss);
-      log(`${e.name} trafia za ${hpLoss} HP (pancerz przyjął ${absorbed}).`, 'bad');
+      if (e.affix === 'Wampiryzm') e.hp = Math.min(e.maxHp, e.hp + Math.round(hpLoss * 0.35));
+      log(`${e.name} zadaje ${hpLoss} HP (pancerz -${absorbed}).`, 'bad');
 
       if (stats.perks.has('thorns')) {
-        const th = Math.max(1, Math.round(eDmg * 0.25));
-        e.hp = Math.max(0, e.hp - th);
+        e.hp = Math.max(0, e.hp - Math.max(1, Math.round(eDmg * 0.25)));
         if (e.hp <= 0) { winCombat(); return; }
       }
     }
 
     if (state.hp <= 0) {
-      // Defeat: revive in camp with full HP, keep loot & XP
-      const s = computeHeroStats();
-      state.hp = s.maxHp;
+      state.hp = computeHeroStats().maxHp;
       combat = null;
       $('combatPanel').classList.add('hidden');
       $('mapPanel').classList.remove('hidden');
       $('enemyHud').classList.add('hidden');
-      log(`Poległeś w Strefie! Ewakuacja do bazy — zachowujesz poziom i loot.`, 'bad');
+      log('Ewakuacja do Posterunku „Śluza-4” — zachowujesz poziom i cały loot.', 'bad');
       generateMap();
       saveState();
       renderAll();
@@ -768,26 +738,26 @@
   function winCombat() {
     const e = combat.enemy;
     const diff = getDiff();
-    const cell = state.map.grid[state.map.py][state.map.px];
-    cell.cleared = true;
+    state.map.grid[state.map.py][state.map.px].cleared = true;
 
-    const xpGain = Math.round((e.isBoss ? 110 : e.isSide ? 65 : 28) * diff.xpMult);
+    const xpGain = Math.round((e.isBoss ? 120 : e.isSide ? 70 : 30) * diff.xpMult);
     gainXp(xpGain);
 
     const drops = [];
     if (e.isBoss) {
-      drops.push(generateItem('boss'), generateItem('boss'));
+      // Act boss drops 3 items per balans-i-loot.json
+      drops.push(generateItem('boss'), generateItem('boss'), generateItem('boss'));
       if (state.unlockedDiff < DIFFICULTIES.length - 1 && state.difficulty === state.unlockedDiff) {
         state.unlockedDiff++;
         log(`ODBLOKOWANO NOWY POZIOM TRUDNOŚCI: ${DIFFICULTIES[state.unlockedDiff].name}!`, 'warn');
       }
     } else if (e.isSide) {
+      // Side boss drops 2 items
       drops.push(generateItem('side'), generateItem('side'));
     } else if (Math.random() < 0.85) {
       drops.push(generateItem('mob'));
     }
 
-    // Small post-combat heal so solo exploration flows smoothly
     const stats = computeHeroStats();
     state.hp = Math.min(stats.maxHp, state.hp + Math.round(stats.maxHp * 0.14));
 
@@ -799,7 +769,7 @@
     log(`Pokonano ${e.name}! +${xpGain} XP.`, 'good');
     if (drops.length) {
       drops.forEach(it => state.inventory.unshift(it));
-      showLootModal(e.isBoss ? 'Łup z Bossa Aktu I!' : e.isSide ? 'Łup z Rzadkiego Side-Bossa!' : 'Zdobyty sprzęt', drops);
+      showLootModal(e.isBoss ? 'Łup z Nadzorcy „Krab-7” (3 szt.)' : e.isSide ? 'Łup z Rzadkiego Side-Bossa (2 szt.)' : 'Zdobyty sprzęt', drops);
     }
 
     saveState();
@@ -812,8 +782,7 @@
     while (state.xp >= req) {
       state.xp -= req;
       state.level++;
-      const s = computeHeroStats();
-      state.hp = s.maxHp;
+      state.hp = computeHeroStats().maxHp;
       log(`AWANS NA POZIOM ${state.level}! Pełne HP i wyższe statystyki.`, 'warn');
       req = state.level * 60;
     }
@@ -823,8 +792,7 @@
   function moveTo(x, y) {
     if (combat) return;
     const { px, py, grid } = state.map;
-    const dist = Math.abs(px - x) + Math.abs(py - y);
-    if (dist !== 1) return;
+    if (Math.abs(px - x) + Math.abs(py - y) !== 1) return;
     const cell = grid[y][x];
     if (!cell.active) return;
 
@@ -843,13 +811,13 @@
         cell.cleared = true;
         const it = generateItem('cache');
         state.inventory.unshift(it);
-        log(`Otworzono skrytkę stalkera!`, 'good');
+        log('Otworzono ukrytą skrytkę stalkera!', 'good');
         showLootModal('Skrytka w Strefie', [it]);
       } else if (cell.type === 'camp') {
         cell.cleared = true;
         const s = computeHeroStats();
         state.hp = s.maxHp;
-        log(`Ognisko stalkerów — pełna regeneracja HP (${s.maxHp}/${s.maxHp}).`, 'good');
+        log(`Ognisko stalkerów — pełne HP (${s.maxHp}/${s.maxHp}).`, 'good');
       }
     }
 
@@ -857,7 +825,7 @@
     renderAll();
   }
 
-  // ---------- INVENTORY ACTIONS ----------
+  // ---------- INVENTORY ----------
   function equipItem(uid) {
     const idx = state.inventory.findIndex(i => i.uid === uid);
     if (idx === -1) return;
@@ -865,8 +833,7 @@
     const prev = state.equipped[item.slot];
     if (prev) state.inventory.unshift(prev);
     state.equipped[item.slot] = item;
-    const s = computeHeroStats();
-    state.hp = Math.min(state.hp, s.maxHp);
+    state.hp = Math.min(state.hp, computeHeroStats().maxHp);
     saveState();
     renderAll();
   }
@@ -883,21 +850,18 @@
   function scrapLow() {
     let gained = 0;
     state.inventory = state.inventory.filter(it => {
-      if (it.rarity === 'common' || it.rarity === 'uncommon') {
-        gained += it.scrap;
-        return false;
-      }
+      if (it.rarity === 'common' || it.rarity === 'uncommon') { gained += it.scrap; return false; }
       return true;
     });
     if (gained > 0) {
       state.scrap += gained;
-      log(`Rozebrano szary i zielony sprzęt (+${gained} złomu).`, 'good');
+      log(`Rozebrano szare i zielone przedmioty (+${gained} złomu).`, 'good');
       saveState();
       renderAll();
     }
   }
 
-  // ---------- RENDERING ----------
+  // ---------- RENDER ----------
   function formatStats(stats) {
     const parts = [];
     if (stats.atk) parts.push(`+${stats.atk} ATK`);
@@ -908,6 +872,7 @@
   }
 
   function itemCardHtml(item, showActions = true) {
+    const perksHtml = (item.perks || []).map(p => `<div class="item-perk">★ ${p.text}</div>`).join('');
     return `
       <div class="item-card r-${item.rarity}">
         <div class="item-head">
@@ -915,7 +880,7 @@
           <span class="item-slot">${item.slotLabel} • ${item.rarityName}</span>
         </div>
         <div class="item-stats">${formatStats(item.stats)}</div>
-        ${item.perk ? `<div class="item-perk">★ ${item.perk.text}</div>` : ''}
+        ${perksHtml}
         ${showActions ? `
           <div class="item-actions">
             <button data-equip="${item.uid}">Załóż</button>
@@ -949,12 +914,8 @@
     $('btnLoadout').textContent = `Tryb: ${state.loadout.toUpperCase()}`;
 
     const badge = $('invBadge');
-    if (state.inventory.length > 0) {
-      badge.textContent = state.inventory.length;
-      badge.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-    }
+    if (state.inventory.length > 0) { badge.textContent = state.inventory.length; badge.classList.remove('hidden'); }
+    else badge.classList.add('hidden');
   }
 
   function renderCombat() {
@@ -963,7 +924,7 @@
     const cls = getClassDef(state.classId);
     const skills = cls.skills[state.loadout];
 
-    $('roomHeader').textContent = e.isBoss ? 'SEKTOR BOSSA AKTU I' : e.isSide ? 'ALARM: RZADKI SIDE-BOSS' : 'STARCIE FPP';
+    $('roomHeader').textContent = e.isBoss ? 'ZAJEZDNIA „WSCHÓD” — BOSS AKTU I' : e.isSide ? 'ALARM: RZADKI SIDE-BOSS' : `${state.map.zoneName.toUpperCase()} — STARCIE FPP`;
     $('enemyName').textContent = e.name;
     const tag = $('enemyTag');
     tag.textContent = e.tag;
@@ -981,7 +942,7 @@
 
     const pst = [];
     if (combat.radStacks > 0) pst.push(`<span class="st-badge st-rad">Radiacja x${combat.radStacks} (+${combat.radStacks * 12}% DMG)</span>`);
-    if (combat.droneTurns > 0) pst.push(`<span class="st-badge st-drone">Wieżyczka (${combat.droneTurns} t.)</span>`);
+    if (combat.droneTurns > 0) pst.push(`<span class="st-badge st-drone">Wieżyczka MK-I (${combat.droneTurns} t.)</span>`);
     if (combat.dodgeNext) pst.push(`<span class="st-badge">Unik aktywny</span>`);
     $('playerStatuses').innerHTML = pst.join('');
 
@@ -992,9 +953,7 @@
       const btn = document.createElement('button');
       btn.className = 'skill-btn';
       btn.disabled = cd > 0;
-      btn.innerHTML = `
-        <div class="sk-head"><span>${sk.name}</span><span class="sk-cd">${cd > 0 ? cd + ' t.' : 'GOTOWE'}</span></div>
-        <div class="sk-desc">${sk.desc}</div>`;
+      btn.innerHTML = `<div class="sk-head"><span>${sk.name}</span><span class="sk-cd">${cd > 0 ? cd + ' t.' : 'GOTOWE'}</span></div><div class="sk-desc">${sk.desc}</div>`;
       btn.onclick = () => useSkill(sk);
       grid.appendChild(btn);
     });
@@ -1006,17 +965,13 @@
     const { size, grid, px, py } = state.map;
     const el = $('mapGrid');
     el.innerHTML = '';
+    const labels = { start: 'ŚLUZA', mob: 'WRÓG', side: 'SIDE★', loot: 'LOOT', camp: 'OGIEŃ', boss: 'BOSS' };
 
-    const labels = { start: 'BAZA', mob: 'WRÓG', side: 'SIDE★', loot: 'LOOT', camp: 'OGień', boss: 'BOSS' };
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const c = grid[y][x];
         const btn = document.createElement('button');
-        if (!c.active) {
-          btn.className = 'cell empty';
-          el.appendChild(btn);
-          continue;
-        }
+        if (!c.active) { btn.className = 'cell empty'; el.appendChild(btn); continue; }
         const isCur = x === px && y === py;
         const reach = Math.abs(px - x) + Math.abs(py - y) === 1;
         let cls = `cell type-${c.type}`;
@@ -1031,7 +986,6 @@
         else if (!c.seen) btn.textContent = '?';
         else if (c.cleared) btn.textContent = '✓';
         else btn.textContent = labels[c.type] || '•';
-
         if (reach && !combat) btn.onclick = () => moveTo(x, y);
         el.appendChild(btn);
       }
@@ -1039,8 +993,15 @@
 
     if (!combat) {
       const cur = grid[py][px];
-      const names = { start: 'Baza Kordonu — wybierz sąsiedni sektor', mob: 'Oczyszczony korytarz', side: 'Legowisko Side-Bossa (czyste)', loot: 'Opróżniona skrytka', camp: 'Ognisko stalkerów', boss: 'Komora Reaktora 4 (czysta!)' };
-      $('roomHeader').textContent = names[cur.type] || 'Strefa';
+      const names = {
+        start: `${state.map.zoneName} — Śluza-4 (wybierz sektor)`,
+        mob: `${state.map.zoneName} — sektor czysty`,
+        side: 'Legowisko Side-Bossa (czyste)',
+        loot: 'Opróżniona skrytka stalkera',
+        camp: 'Ognisko w Strefie',
+        boss: 'Przekaźnik Zajezdni „Wschód” (oczyszczony!)'
+      };
+      $('roomHeader').textContent = names[cur.type] || state.map.zoneName;
       renderFpp(cur.type === 'camp' ? 'camp' : cur.type === 'loot' ? 'loot' : 'corridor', null);
     }
   }
@@ -1055,15 +1016,13 @@
 
     $('equippedGrid').innerHTML = SLOTS.map(sl => {
       const it = state.equipped[sl.id];
-      if (!it) {
-        return `<div class="item-card"><div class="item-head"><span class="item-name c-common">Brak</span><span class="item-slot">${sl.label}</span></div><div class="item-stats">Puste gniazdo</div></div>`;
-      }
+      if (!it) return `<div class="item-card"><div class="item-head"><span class="item-name c-common">Brak</span><span class="item-slot">${sl.label}</span></div><div class="item-stats">Puste gniazdo</div></div>`;
       return itemCardHtml(it, false);
     }).join('');
 
     const inv = $('inventoryList');
     if (!state.inventory.length) {
-      inv.innerHTML = '<div class="hint">Plecak jest pusty. Pokonuj wrogów i szukaj skrytek na mapie RNG.</div>';
+      inv.innerHTML = '<div class="hint">Plecak jest pusty. Pokonuj wrogów i otwieraj skrytki na mapie RNG.</div>';
     } else {
       inv.innerHTML = state.inventory.map(it => itemCardHtml(it, true)).join('');
       inv.querySelectorAll('[data-equip]').forEach(b => b.onclick = () => equipItem(b.dataset.equip));
@@ -1082,7 +1041,7 @@
       const unlocked = d.id <= state.unlockedDiff;
       return `<div class="row-bar">
         <span><b>${d.name}</b> (${d.sub}) ${unlocked ? '' : '🔒'}</span>
-        <span>Wrogowie x${d.hpMult} • Loot x${d.lootMult}</span>
+        <span>HP x${d.hpMult} • Side-Boss ${Math.round(d.sideChance * 100)}%</span>
       </div>`;
     }).join('');
 
@@ -1091,7 +1050,7 @@
     $('ratesTable').innerHTML = RARITIES.map((r, i) => {
       const pct = ((cur.weights[i] / sum) * 100).toFixed(1);
       return `<div class="row-bar">
-        <span class="c-${r.id}"><b>${r.name}</b> (${r.pl}) — moc x${r.statMult}</span>
+        <span class="c-${r.id}"><b>${r.name}</b> (${r.pl}) — x${r.statMult}${r.passives ? ` + ${r.passives} pasyw.` : ''}</span>
         <span><b>${pct}%</b></span>
       </div>`;
     }).join('');
@@ -1105,27 +1064,18 @@
     renderGear();
   }
 
-  // ---------- INIT & EVENTS ----------
   function startNewHero(classId) {
     const cls = getClassDef(classId);
     state = {
-      classId,
-      level: 1,
-      xp: 0,
-      hp: cls.base.hp,
-      scrap: 0,
-      difficulty: 0,
-      unlockedDiff: 0,
-      loadout: 'solo',
+      classId, level: 1, xp: 0, hp: cls.base.hp, scrap: 0,
+      difficulty: 0, unlockedDiff: 0, loadout: 'solo',
       equipped: { weapon: null, suit: null, artifact: null, module: null },
-      inventory: [],
-      map: null
+      inventory: [], map: null
     };
-    // Give starter common weapon
     state.equipped.weapon = {
-      uid: 'starter_w', name: 'Polowy AK-74M', slot: 'weapon', slotLabel: 'Broń',
+      uid: 'starter_w', name: 'Kordonowy Zardzewiały Dwurur', slot: 'weapon', slotLabel: 'Broń',
       rarity: 'common', rarityName: 'Common', rarityPl: 'Szary',
-      stats: { atk: 4 }, perk: null, scrap: 5
+      stats: { atk: 4 }, perks: [], scrap: 5
     };
     generateMap();
     saveState();
@@ -1144,16 +1094,13 @@
         </div>
         <div class="class-desc">${c.desc}</div>
         <div class="class-stats">
-          <span>HP: ${c.base.hp}</span>
-          <span>ATK: ${c.base.atk}</span>
-          <span>PANC: ${c.base.armor}</span>
-          <span>KRYT: ${c.base.crit}%</span>
+          <span>HP: ${c.base.hp}</span><span>ATK: ${c.base.atk}</span>
+          <span>PANC: ${c.base.armor}</span><span>KRYT: ${c.base.crit}%</span>
         </div>
       </button>`).join('');
     grid.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => startNewHero(b.dataset.cls));
   }
 
-  // Wire UI
   document.querySelectorAll('.tab').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -1168,41 +1115,25 @@
     if (!state) return;
     state.loadout = state.loadout === 'solo' ? 'coop' : 'solo';
     log(`Przełączono zestaw skilli na tryb: ${state.loadout.toUpperCase()}.`, 'warn');
-    saveState();
-    renderAll();
+    saveState(); renderAll();
   };
-
-  $('btnNewMap').onclick = () => {
-    if (!state || combat) return;
-    generateMap();
-    saveState();
-    renderAll();
-  };
-
+  $('btnNewMap').onclick = () => { if (!state || combat) return; generateMap(); saveState(); renderAll(); };
   $('btnScrapLow').onclick = scrapLow;
-
   $('btnCloseModal').onclick = () => $('lootModal').classList.add('hidden');
-
   $('difficultySelect').onchange = (e) => {
     if (!state || combat) return;
     state.difficulty = Number(e.target.value);
-    generateMap();
-    saveState();
-    renderAll();
+    generateMap(); saveState(); renderAll();
   };
-
   $('btnUnlockAll').onclick = () => {
     if (!state) return;
     state.unlockedDiff = DIFFICULTIES.length - 1;
     log('Tryb testowy: odblokowano wszystkie 4 poziomy trudności!', 'warn');
-    saveState();
-    renderDifficultyControls();
+    saveState(); renderDifficultyControls();
   };
-
   $('btnReset').onclick = () => {
     localStorage.removeItem(SAVE_KEY);
-    state = null;
-    combat = null;
+    state = null; combat = null;
     $('screenGame').classList.remove('active');
     $('screenSelect').classList.add('active');
     $('combatPanel').classList.add('hidden');
@@ -1210,7 +1141,6 @@
     $('enemyHud').classList.add('hidden');
   };
 
-  // Boot
   renderClassSelect();
   const saved = loadState();
   if (saved && saved.classId && saved.map) {

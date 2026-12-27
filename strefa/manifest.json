@@ -1,9 +1,9 @@
 {
-  "name": "STREFA: Prototyp FPP RPG",
-  "short_name": "STREFA RPG",
+  "name": "STREFARZ — Prototyp FPP RPG (PWA)",
+  "short_name": "STREFARZ",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0d110e",
   "theme_color": "#141b15",
-  "description": "Post-apo FPP turowe RPG z RNG mapami, 5 klasami, lootem Common-Godlike i poziomami trudności."
+  "description": "Post-apo FPP turowe RPG w klimacie Strefy: 5 klas, RNG mapy, rzadcy side-bossowie, loot Common–Godlike i 4 poziomy trudności."
 }
