@@ -924,3 +924,18 @@ html, body {
   .center-bar-wrap { display: none; }
   .bag-layout, .base-grid { grid-template-columns: 1fr; }
 }
+
+.skill-btn.locked {
+  border-color: #252b26;
+  background: linear-gradient(180deg, #101411, #080a09);
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.skill-btn.locked .sk-cd {
+  opacity: 1;
+  background: rgba(5, 7, 6, 0.82);
+  color: #9ca3af;
+  font-size: 9px;
+  flex-direction: column;
+  line-height: 1.15;
+}
