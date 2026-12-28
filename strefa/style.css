@@ -939,3 +939,30 @@ html, body {
   flex-direction: column;
   line-height: 1.15;
 }
+
+/* ==================== 3D WEBGL DUAL CANVAS LAYER ==================== */
+#glCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 0;
+}
+#gameCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 1;
+  background: transparent !important;
+}
+#titleScreen {
+  background: radial-gradient(circle at 50% 35%, rgba(8, 12, 9, 0.22), rgba(5, 8, 6, 0.72)) !important;
+}
+.title-panel {
+  background: rgba(11, 15, 13, 0.76) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}

@@ -5,7 +5,9 @@
   const TILE = window.Sprites.TILE;
   const MAP_W = 104;
   const MAP_H = 104;
-  const SAVE_KEY = 'strefarz_arpg_v3_alpha_save';
+  const SAVE_KEY = 'strefarz_arpg_v4_3d_save';
+  let LORE_V04 = null;
+  fetch('./teksty-v04.json').then(r => r.ok ? r.json() : null).then(d => { LORE_V04 = d; }).catch(() => {});
   const SKILL_UNLOCK_LEVELS = [1, 3, 6, 10];
 
   function xpForLevel(lvl) {
@@ -320,9 +322,19 @@
     }
 
     const passives = [];
-    for (let p = 0; p < rInfo.passives; p++) {
-      const cand = PASSIVES[Math.floor(Math.random() * PASSIVES.length)];
-      if (!passives.includes(cand)) passives.push(cand);
+    if (LORE_V04 && LORE_V04.unique_items && (rarityId === 'legendary' || rarityId === 'godlike')) {
+      const pool = (LORE_V04.unique_items[rarityId] || []).filter(u => u.slot === slot);
+      if (pool.length > 0) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        name = pick.name;
+        for (const pw of (pick.passives || [])) passives.push(`${pw.name}: ${pw.desc}`);
+      }
+    }
+    if (passives.length === 0) {
+      for (let p = 0; p < rInfo.passives; p++) {
+        const cand = PASSIVES[Math.floor(Math.random() * PASSIVES.length)];
+        if (!passives.includes(cand)) passives.push(cand);
+      }
     }
 
     return {
@@ -538,7 +550,12 @@
         }
       }
 
-      if (r.type === 'start') continue;
+      if (r.type === 'start') {
+        props.push({ kind: 'wreck', x: (r.x + 1.8) * TILE, y: (r.y + 1.8) * TILE, rot: 0.45 });
+        barrels.push({ x: (r.x + r.w - 1.8) * TILE, y: (r.y + 1.8) * TILE, hp: 30, maxHp: 30, explosive: true });
+        barrels.push({ x: (r.x + r.w - 2.4) * TILE, y: (r.y + 2.3) * TILE, hp: 30, maxHp: 30, explosive: false });
+        continue;
+      }
       if (r.type === 'shrine') shrines.push({ x: (r.cx + 0.5) * TILE, y: (r.cy + 0.5) * TILE, used: false });
       if (r.type === 'stash') chests.push({ x: (r.cx + 0.5) * TILE, y: (r.cy + 0.5) * TILE, opened: false });
 
@@ -858,6 +875,7 @@
     p.atkTimer = stats.atkCd;
     p.recoil = 6;
     SFX.shoot(p.classId);
+    if (window.Renderer3D) window.Renderer3D.triggerAttackPulse();
 
     const crit = Math.random() * 100 < stats.crit;
     const dmg = stats.atk * (crit ? 1.85 : 1.0);
@@ -1077,7 +1095,8 @@
     const target = findNearestTarget(stats.range + 90);
     map.currentTarget = target;
     if (mouse.active && !joy.active) {
-      p.angle = Math.atan2((mouse.y + state.cam.y - H / 2) - p.y, (mouse.x + state.cam.x - W / 2) - p.x);
+      const wp = window.Renderer3D ? window.Renderer3D.screenToWorld(mouse.x, mouse.y) : null;
+      if (wp) p.angle = Math.atan2(wp.y - p.y, wp.x - p.x);
     } else if (target) {
       p.angle = Math.atan2(target.y - p.y, target.x - p.x);
     } else if (p.moving) {
@@ -1390,209 +1409,103 @@
     if (p.hp <= 0) { p.hp = 0; paused = true; showResult(false); }
   }
 
-  // ==================== RENDERING ====================
+  // ==================== RENDERING (THREE.JS 3D + 2D PROJECTED HUD) ====================
   function render() {
-    ctx.fillStyle = '#060807';
-    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, H);
 
     if (!state || !map) {
-      const t = performance.now() * 0.001;
-      const g = ctx.createRadialGradient(W * 0.5, H * 0.4, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.7);
-      g.addColorStop(0, '#19221a'); g.addColorStop(1, '#060807');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      for (const m of ambientMotes) {
-        ctx.fillStyle = `rgba(212, 164, 56, ${m.a})`;
-        ctx.beginPath(); ctx.arc(m.x % W, m.y % H, m.r, 0, Math.PI * 2); ctx.fill();
-      }
+      if (window.Renderer3D) window.Renderer3D.renderTitle(selectedClassId, performance.now() * 0.001);
       return;
     }
 
-    const tiles = window.Sprites.buildZoneTiles(map.zoneIdx);
-    const sx = (Math.random() - 0.5) * screenShake;
-    const sy = (Math.random() - 0.5) * screenShake;
-    const camX = Math.round(state.cam.x - W / 2 + sx);
-    const camY = Math.round(state.cam.y - H / 2 + sy);
+    const r3d = window.Renderer3D;
+    if (r3d) r3d.renderGame(state, map, gameTime, screenShake);
 
-    ctx.save();
-    ctx.translate(-camX, -camY);
-
-    const x0 = Math.max(0, Math.floor(camX / TILE) - 1);
-    const y0 = Math.max(0, Math.floor(camY / TILE) - 1);
-    const x1 = Math.min(MAP_W - 1, Math.ceil((camX + W) / TILE) + 1);
-    const y1 = Math.min(MAP_H - 1, Math.ceil((camY + H) / TILE) + 1);
-
-    // 1. Floor & 2.5D Wall tiles
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        if (!map.explored[y][x]) continue;
-        const tVal = map.grid[y][x];
-        const px = x * TILE, py = y * TILE;
-        if (tVal === 1) {
-          ctx.drawImage(tiles.floors[map.floorVar[y][x] % tiles.floors.length], px, py);
-          if (y > 0 && map.grid[y - 1][x] === 0) {
-            ctx.fillStyle = 'rgba(0,0,0,0.44)';
-            ctx.fillRect(px, py, TILE, 11);
-          }
-        } else if (tVal === 2) {
-          ctx.drawImage(tiles.floors[0], px, py);
-          ctx.drawImage(tiles.pillar, px, py);
-        } else {
-          const nearFloor =
-            (y + 1 < MAP_H && map.grid[y + 1][x] === 1) ||
-            (y > 0 && map.grid[y - 1][x] === 1) ||
-            (x + 1 < MAP_W && map.grid[y][x + 1] === 1) ||
-            (x > 0 && map.grid[y][x - 1] === 1);
-          if (nearFloor) ctx.drawImage(tiles.wall, px, py);
-        }
-      }
-    }
-
-    // 2. Environmental Props (puddles, debris, wrecks, flickering lamps)
-    for (const pr of map.props) {
-      if (pr.x < camX - 110 || pr.x > camX + W + 110 || pr.y < camY - 110 || pr.y > camY + H + 110) continue;
-      const tx = Math.floor(pr.x / TILE), ty = Math.floor(pr.y / TILE);
-      if (map.explored[ty] && map.explored[ty][tx]) window.Sprites.drawProp(ctx, pr, gameTime, tiles.theme);
-    }
-
-    // 3. Decals, Anomalies, Acid Pools
-    for (const d of map.decals) {
-      if (d.x < camX - 40 || d.x > camX + W + 40 || d.y < camY - 40 || d.y > camY + H + 40) continue;
-      ctx.fillStyle = d.color;
-      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    for (const an of map.anomalies) {
-      if (an.x < camX - 80 || an.x > camX + W + 80 || an.y < camY - 80 || an.y > camY + H + 80) continue;
-      const col = an.kind === 'acid' ? 'rgba(132, 204, 22, 0.25)' : an.kind === 'fire' ? 'rgba(249, 115, 22, 0.26)' : 'rgba(56, 189, 248, 0.24)';
-      const rim = an.kind === 'acid' ? '#84cc16' : an.kind === 'fire' ? '#fb923c' : '#38bdf8';
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(an.x, an.y, an.radius + Math.sin(an.pulse) * 3, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = rim; ctx.lineWidth = 1.5; ctx.stroke();
-    }
-
-    for (const pool of map.acidPools) {
-      ctx.fillStyle = 'rgba(132, 204, 22, 0.34)';
-      ctx.beginPath(); ctx.arc(pool.x, pool.y, pool.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(163, 230, 53, 0.75)'; ctx.lineWidth = 2; ctx.stroke();
-    }
-
-    // 4. Shrines, Chests, Exit Portal, Barrels
-    for (const sh of map.shrines) {
-      const g = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, 60);
-      g.addColorStop(0, sh.used ? 'rgba(120,120,120,0.3)' : 'rgba(251, 146, 60, 0.58)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sh.x, sh.y, 60, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#44403c'; ctx.beginPath(); ctx.arc(sh.x, sh.y, 12, 0, Math.PI * 2); ctx.fill();
-      if (!sh.used) {
-        ctx.fillStyle = '#fb923c';
-        ctx.beginPath(); ctx.arc(sh.x, sh.y, 6 + Math.sin(gameTime * 12) * 1.5, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-
-    for (const ch of map.chests) {
-      ctx.fillStyle = ch.opened ? '#27272a' : '#365314';
-      ctx.strokeStyle = ch.opened ? '#52525b' : '#facc15';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(ch.x - 14, ch.y - 10, 28, 20, 4); ctx.fill(); ctx.stroke();
-    }
-
-    const po = map.portal;
-    const pCol = po.active ? '#22c55e' : '#ef4444';
-    const pg = ctx.createRadialGradient(po.x, po.y, 4, po.x, po.y, 48);
-    pg.addColorStop(0, po.active ? 'rgba(34, 197, 94, 0.72)' : 'rgba(239, 68, 68, 0.45)');
-    pg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(po.x, po.y, 48, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = pCol; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(po.x, po.y, 20 + Math.sin(gameTime * 6) * 2, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(po.active ? (map.zoneIdx === 2 ? 'KONIEC AKTU' : 'WYJŚCIE') : 'POKONAĆ BOSSA', po.x, po.y - 26);
-
-    for (const bar of map.barrels) {
-      if (bar.x < camX - 30 || bar.x > camX + W + 30 || bar.y < camY - 30 || bar.y > camY + H + 30) continue;
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath(); ctx.ellipse(bar.x, bar.y + 6, 12, 7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = bar.explosive ? '#991b1b' : '#4b5563';
-      ctx.strokeStyle = bar.explosive ? '#facc15' : '#1f2937';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(bar.x, bar.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-
-    // 5. Orbs & Loot Drops
-    for (const o of map.orbs) {
-      if (o.x < camX - 20 || o.x > camX + W + 20 || o.y < camY - 20 || o.y > camY + H + 20) continue;
-      ctx.fillStyle = o.kind === 'hp' ? '#ef4444' : '#eab308';
-      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(o.x, o.y, o.kind === 'hp' ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-    for (const drop of map.lootDrops) {
-      if (drop.x < camX - 60 || drop.x > camX + W + 60 || drop.y < camY - 160 || drop.y > camY + H + 60) continue;
-      window.Sprites.drawLootDrop(ctx, drop, gameTime);
-    }
-
-    // 6. Summons & Enemies & Player
-    for (const s of map.summons) {
-      ctx.fillStyle = '#27272a'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.kind === 'turret' ? 11 : 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill();
-    }
-    for (const e of map.enemies) {
-      if (e.x < camX - 90 || e.x > camX + W + 90 || e.y < camY - 90 || e.y > camY + H + 90) continue;
-      window.Sprites.drawEnemy(ctx, e, gameTime, map.currentTarget === e);
-    }
-    window.Sprites.drawPlayer(ctx, state.player, gameTime);
-
-    // 7. Projectiles, Particles, Floating Damage Numbers
-    for (const pr of map.projectiles) {
-      ctx.fillStyle = pr.color; ctx.shadowColor = pr.color; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-    for (const pt of map.particles) {
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-      if (pt.ring) {
-        ctx.strokeStyle = pt.color; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.stroke();
-      } else {
-        ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
+    // Crisp 2D Projected HUD Overlay (HP bars, Boss tags, Loot pills, Portal tag, Damage numbers, Joystick)
     ctx.textAlign = 'center';
+
+    // 1. Enemy HP bars & Boss Names
+    for (const e of map.enemies) {
+      if (e.hp >= e.maxHp && !e.isBoss && !e.isSideBoss && map.currentTarget !== e) continue;
+      const hOff = e.isBoss ? 3.5 : e.isSideBoss ? 2.8 : 2.1;
+      const pt = r3d ? r3d.worldToScreen(e.x, e.y, hOff) : null;
+      if (!pt || !pt.visible || pt.x < -60 || pt.x > W + 60 || pt.y < -40 || pt.y > H + 40) continue;
+
+      const bw = e.isBoss ? 86 : e.isSideBoss ? 64 : 38;
+      const bh = e.isBoss ? 7 : 5;
+      const bx = pt.x - bw / 2;
+      const by = pt.y;
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = e.isBoss ? '#ef4444' : e.isSideBoss ? '#f59e0b' : '#dc2626';
+      ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.maxHp), bh);
+
+      if (e.isBoss || e.isSideBoss) {
+        ctx.font = '700 11px Segoe UI, sans-serif';
+        ctx.fillStyle = '#000';
+        ctx.fillText(e.name, pt.x + 1, by - 4);
+        ctx.fillStyle = e.isBoss ? '#fca5a5' : '#fde047';
+        ctx.fillText(e.name, pt.x, by - 5);
+      }
+      if (e.markedTimer > 0) {
+        ctx.fillStyle = '#4ade80';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('🎯', pt.x, by - 15);
+      }
+    }
+
+    // 2. Ground Loot Drop Rarity Pills
+    for (const drop of map.lootDrops) {
+      const pt = r3d ? r3d.worldToScreen(drop.x, drop.y, 1.45) : null;
+      if (!pt || !pt.visible || pt.x < -80 || pt.x > W + 80 || pt.y < -40 || pt.y > H + 40) continue;
+      const label = drop.item.name;
+      ctx.font = '700 11px Segoe UI, sans-serif';
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = 'rgba(8, 11, 9, 0.84)';
+      ctx.strokeStyle = drop.item.color;
+      ctx.lineWidth = drop.item.rarity === 'godlike' || drop.item.rarity === 'legendary' ? 2 : 1.2;
+      ctx.beginPath();
+      ctx.roundRect(pt.x - tw / 2, pt.y - 11, tw, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = drop.item.color;
+      ctx.fillText(label, pt.x, pt.y + 2);
+    }
+
+    // 3. Portal Label
+    if (map.portal) {
+      const pp = r3d ? r3d.worldToScreen(map.portal.x, map.portal.y, 3.0) : null;
+      if (pp && pp.visible && pp.x > 0 && pp.x < W && pp.y > 0 && pp.y < H) {
+        const lbl = map.portal.active ? (map.zoneIdx === 2 ? 'KONIEC AKTU' : 'WYJŚCIE DO KOLEJNEJ STREFY') : 'POKONAĆ BOSSA';
+        ctx.font = '800 11px Segoe UI, sans-serif';
+        ctx.fillStyle = '#000';
+        ctx.fillText(lbl, pp.x + 1, pp.y + 1);
+        ctx.fillStyle = map.portal.active ? '#4ade80' : '#f87171';
+        ctx.fillText(lbl, pp.x, pp.y);
+      }
+    }
+
+    // 4. Floating Damage & Crit Numbers
     for (const fl of map.floats) {
+      const pt = r3d ? r3d.worldToScreen(fl.x, fl.y, 1.8 + (1 - fl.life / fl.maxLife) * 1.4) : null;
+      if (!pt || !pt.visible) continue;
       ctx.globalAlpha = Math.max(0, fl.life / fl.maxLife);
       ctx.font = `800 ${fl.size}px Segoe UI, sans-serif`;
-      ctx.fillStyle = '#000'; ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
-      ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = '#000';
+      ctx.fillText(fl.text, pt.x + 1.5, pt.y + 1.5);
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, pt.x, pt.y);
       ctx.globalAlpha = 1;
     }
 
-    ctx.restore();
-
-    // 8. Atmospheric Ash / Radiation Dust + Diablo Vignette
-    for (const m of ambientMotes) {
-      ctx.fillStyle = `rgba(210, 225, 195, ${m.a * 0.65})`;
-      ctx.beginPath(); ctx.arc(m.x % W, m.y % H, m.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    const pxScr = state.player.x - camX;
-    const pyScr = state.player.y - camY;
-    const vig = ctx.createRadialGradient(pxScr, pyScr, 95, pxScr, pyScr, Math.max(W, H) * 0.62);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(0.55, 'rgba(4, 7, 5, 0.25)');
-    vig.addColorStop(1, 'rgba(2, 4, 3, 0.80)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, W, H);
-
-    // 9. Virtual Joystick
+    // 5. Virtual Joystick
     if (joy.active) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(joy.startX, joy.startY, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(212, 164, 56, 0.68)';
+      ctx.fillStyle = 'rgba(212, 164, 56, 0.72)';
       ctx.beginPath(); ctx.arc(joy.curX, joy.curY, 20, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
@@ -1977,6 +1890,12 @@
   };
   document.getElementById('btnResetSave').onclick = () => { localStorage.removeItem(SAVE_KEY); initTitleScreen(); };
 
+  const btnZoom = document.getElementById('btnZoom');
+  if (btnZoom) btnZoom.onclick = () => {
+    if (!window.Renderer3D) return;
+    const z = window.Renderer3D.toggleZoom();
+    showToast(z < 0.85 ? "Kamera 3D: Zbliżenie" : z > 1.1 ? "Kamera 3D: Taktyczna" : "Kamera 3D: Standard", "#93c5fd");
+  };
   document.getElementById('btnAudio').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '🔇' : '🔊'; };
   document.getElementById('btnBag').onclick = openBagModal;
   document.getElementById('btnOpenBag2').onclick = openBagModal;
@@ -2054,6 +1973,10 @@
     if (e.code === 'KeyQ') useMedkit();
     if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); openBagModal(); }
     if (e.code === 'KeyB') openBaseModal();
+    if (e.code === 'KeyZ' && window.Renderer3D) {
+      const z = window.Renderer3D.toggleZoom();
+      showToast(z < 0.85 ? "Kamera 3D: Zbliżenie" : z > 1.1 ? "Kamera 3D: Taktyczna" : "Kamera 3D: Standard", "#93c5fd");
+    }
     if (e.code === 'Escape') { document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden')); paused = false; }
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });

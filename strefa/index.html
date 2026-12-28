@@ -6,20 +6,21 @@
   <meta name="theme-color" content="#0d110e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>STREFARZ Alpha v0.3 — Post-Apo ARPG</title>
+  <title>STREFARZ 3D Alpha v0.4 — Post-Apo ARPG</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <!-- Fullscreen ARPG Canvas -->
+  <canvas id="glCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
 
   <!-- Title / Class Select Overlay -->
   <div id="titleScreen" class="overlay-screen">
     <div class="title-panel">
-      <div class="demo-pill">ALPHA v0.3 — przykładowe dane • widok z góry (ARPG)</div>
+      <div class="demo-pill">ALPHA v0.4 3D — WebGL Three.js • przykładowe dane</div>
       <h1 class="game-title">STREFARZ</h1>
-      <p class="game-subtitle">Akt 1: Kordon Północny • Diablo × STALKER • Czas rzeczywisty</p>
+      <p class="game-subtitle">Akt 1: Kordon Północny • Pełne 3D WebGL • Diablo × STALKER</p>
 
       <div id="continueRow" class="continue-row hidden">
         <button id="btnContinue" class="btn-primary btn-large">Kontynuuj zapisaną wyprawę</button>
@@ -49,7 +50,7 @@
 
       <div class="controls-hint">
         <span><strong>Telefon:</strong> lewy kciuk — joystick ruchu, prawy — atak i skille</span>
-        <span><strong>PC:</strong> WASD/Strzałki — ruch, LPM/Spacja — atak, 1–4 — skille, Q — apteczka, I — plecak</span>
+        <span><strong>PC:</strong> WASD/Strzałki — ruch, LPM/Spacja — atak, 1–4 — skille, Q — apteczka, I — plecak, Z — kamera 3D</span>
       </div>
     </div>
   </div>
@@ -92,6 +93,7 @@
         <canvas id="minimapCanvas" width="136" height="136"></canvas>
       </div>
       <div class="util-btns">
+        <button id="btnZoom" class="icon-btn" title="Kamera 3D (Z)">🎥</button>
         <button id="btnAudio" class="icon-btn" title="Dźwięk">🔊</button>
         <button id="btnBase" class="icon-btn" title="Baza Śluza-4 (B)">🏕</button>
         <button id="btnBag" class="icon-btn" title="Ekwipunek (I)">🎒<span id="bagBadge" class="badge hidden">0</span></button>
@@ -281,6 +283,7 @@
   </div>
 
   <script src="./sprites.js"></script>
-  <script src="./game.js"></script>
+  <script type="module" src="./renderer3d.js"></script>
+  <script type="module" src="./game.js"></script>
 </body>
 </html>

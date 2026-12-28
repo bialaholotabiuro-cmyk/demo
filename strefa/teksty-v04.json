@@ -1,0 +1,533 @@
+{
+  "project": "Strefarz 3D — WebGL Three.js Action-RPG",
+  "version": "0.4-3d-alfa",
+  "classes_and_skills": {
+    "szturmowiec": {
+      "name": "Szturmowiec",
+      "tagline": "Ciężka stal i śrut z bliska — stoi tam, gdzie inni uciekają.",
+      "skills": [
+        {
+          "slot": 1,
+          "unlock_lvl": 1,
+          "name": "Salwa Śrutem",
+          "short_desc": "Stożek ciężkiego śrutu przed sobą, który kosi grupy mutantów z bliska.",
+          "flavor": "W korytarzach Kordonu nie celuje się w oczy — celuje się w kierunek."
+        },
+        {
+          "slot": 2,
+          "unlock_lvl": 3,
+          "name": "Szarża Tarczą",
+          "short_desc": "Błyskawiczny zryw do przodu z uderzeniem tarczą, ogłuszający cele na 1,4 s.",
+          "flavor": "Płyta z transportera na ramieniu rozwiązuje większość sporów w sekundę."
+        },
+        {
+          "slot": 3,
+          "unlock_lvl": 6,
+          "name": "Granat Odłamkowy",
+          "short_desc": "Rzut granatem w wybrany punkt — potężna eksplozja obszarowa w promieniu 4,2 m.",
+          "flavor": "Stary zapas z magazynu Śluzy-4. Zardzewiała zawleczka, wciąż niezawodny ładunek."
+        },
+        {
+          "slot": 4,
+          "unlock_lvl": 10,
+          "name": "Pancerz Egzoszkieletu",
+          "short_desc": "Fala uderzeniowa wokół postaci i -45% otrzymywanych obrażeń przez 6 s.",
+          "flavor": "Siłowniki wyją na czerwono, ale nawet boss musi cofnąć się o krok."
+        }
+      ]
+    },
+    "zwiadowca": {
+      "name": "Zwiadowca",
+      "tagline": "Szybki krok, czysty strzał w szczelinę pancerza i zero zbędnego hałasu.",
+      "skills": [
+        {
+          "slot": 1,
+          "unlock_lvl": 1,
+          "name": "Strzał Przebijający",
+          "short_desc": "Dalekosiężny pocisk lecący w linii prostej i przeszywający wszystkich wrogów na drodze.",
+          "flavor": "Jeden nabój z rdzeniem wolframowym wystarcza na cały szereg maruderów."
+        },
+        {
+          "slot": 2,
+          "unlock_lvl": 3,
+          "name": "Przewrót Taktyczny",
+          "short_desc": "Zwinny unik na 6 m oraz +35% szansy na trafienie krytyczne po przetoczeniu.",
+          "flavor": "Kto stoi w miejscu na otwartym placu, ten zostaje w Strefie na zawsze."
+        },
+        {
+          "slot": 3,
+          "unlock_lvl": 6,
+          "name": "Seria Oznaczająca",
+          "short_desc": "Szybka seria, która oznacza cele — otrzymują +25% więcej obrażeń ze wszystkich źródeł.",
+          "flavor": "Laserowy punkt na pancerzu mówi wszystko: ten cel pada jako pierwszy."
+        },
+        {
+          "slot": 4,
+          "unlock_lvl": 10,
+          "name": "Snajperska Egzekucja",
+          "short_desc": "Niszczycielski strzał elektromagnetyczny (4,2× obr.) na 18 m, leczący za 25% zadanych obrażeń.",
+          "flavor": "Huk słychać dopiero wtedy, gdy cel już leży w pyle."
+        }
+      ]
+    },
+    "anomalista": {
+      "name": "Anomalista",
+      "tagline": "Okiełznał energię Strefy — im gorętszy licznik Geigera, tym mocniejszy cios.",
+      "skills": [
+        {
+          "slot": 1,
+          "unlock_lvl": 1,
+          "name": "Impuls Grawitacyjny",
+          "short_desc": "Ściąga wrogów do środka strefy i miażdży ich falą grawitacyjną.",
+          "flavor": "Kieszonkowa anomalia — najpierw wciąga, potem łamie kości."
+        },
+        {
+          "slot": 2,
+          "unlock_lvl": 3,
+          "name": "Fala EMP",
+          "short_desc": "Pierścień wyładowania wokół postaci, zadający obrażenia i ogłuszający na 1,8 s.",
+          "flavor": "Gasną latarki, stygną serwomotory, a mutanty tracą grunt pod nogami."
+        },
+        {
+          "slot": 3,
+          "unlock_lvl": 6,
+          "name": "Wir Elektro",
+          "short_desc": "Stawia na 4 s strefę wyładowań, która nieustannie razi wszystko w promieniu 4,5 m.",
+          "flavor": "Powietrze pachnie ozonem, a każda śruba na ziemi zaczyna tańczyć."
+        },
+        {
+          "slot": 4,
+          "unlock_lvl": 10,
+          "name": "Mini-Emisja",
+          "short_desc": "Potężna nowa energii (4,5× obr.) oczyszczająca ogromny obszar o promieniu 9,5 m.",
+          "flavor": "Niebo przez ułamek sekundy robi się czerwone — dokładnie jak przed wielką falą."
+        }
+      ]
+    },
+    "technik": {
+      "name": "Technik",
+      "tagline": "Złom, obwody i chłodna głowa — zamienia każdą ruinę w pole minowe.",
+      "skills": [
+        {
+          "slot": 1,
+          "unlock_lvl": 1,
+          "name": "Wieżyczka Strażnicza",
+          "short_desc": "Rozstawia automatyczną wieżyczkę na 12 s, która sama ostrzeliwuje pobliskich wrogów.",
+          "flavor": "Spawana po godzinach w Śluzie-4, ale celuje pewniej niż niejeden weteran."
+        },
+        {
+          "slot": 2,
+          "unlock_lvl": 3,
+          "name": "Mina Zbliżeniowa",
+          "short_desc": "Podkłada ładunek detonujący przy zbliżeniu wroga z wysokimi obrażeniami w promieniu 3,8 m.",
+          "flavor": "Czerwona dioda mruga tylko raz — potem zostaje już sam krater."
+        },
+        {
+          "slot": 3,
+          "unlock_lvl": 6,
+          "name": "Dron Bojowy",
+          "short_desc": "Wypuszcza na 14 s latającego drona, który podąża za Tobą i prowadzi ciągły ogień.",
+          "flavor": "Oczy nad gruzowiskiem i lufa tam, gdzie nie zdążysz się obrócić."
+        },
+        {
+          "slot": 4,
+          "unlock_lvl": 10,
+          "name": "Przeciążenie Systemów",
+          "short_desc": "Podkręca wieżyczki i drony potężnym impulsem (3,2× obr.) oraz przywraca 30% HP.",
+          "flavor": "Wszystkie bezpieczniki na maksimum — sprzęt wyje, ale ratuje skórę."
+        }
+      ]
+    },
+    "chemik": {
+      "name": "Chemik",
+      "tagline": "Kwas, toksyny i własne stymulanty — wygrywa każdą walkę na wyniszczenie.",
+      "skills": [
+        {
+          "slot": 1,
+          "unlock_lvl": 1,
+          "name": "Strumień Kwasu",
+          "short_desc": "Oblewa stożek przed sobą żrącą mieszanką, zadającą obrażenia i DoT przez 4 s.",
+          "flavor": "Przeżera blachę w trzy sekundy. Pancerz mutanta trzyma krócej."
+        },
+        {
+          "slot": 2,
+          "unlock_lvl": 3,
+          "name": "Stymulant Regeneracji",
+          "short_desc": "Przywraca 28% HP w czasie 5 s i podbija tempo ruchu podczas starcia.",
+          "flavor": "Gorzkie jak popiół z kotłowni, ale stawia na nogi nawet po trafieniu z bliska."
+        },
+        {
+          "slot": 3,
+          "unlock_lvl": 6,
+          "name": "Chmura Toksyn",
+          "short_desc": "Wypuszczona na 5 s żrąca mgła o promieniu 4,8 m stale topi wszystkich w środku.",
+          "flavor": "Bez dobrego filtra w masce lepiej nawet nie patrzeć w tamtą stronę."
+        },
+        {
+          "slot": 4,
+          "unlock_lvl": 10,
+          "name": "Katalizator Rozkładu",
+          "short_desc": "Detonuje aktywne trucizny na wrogach (3,8× obr.) i leczy za 35% zadanych obrażeń.",
+          "flavor": "Jedna iskra w oparach i cała chmara znika w zielonym rozbłysku."
+        }
+      ]
+    }
+  },
+  "unique_items": {
+    "legendary": [
+      {
+        "id": "leg_gromowladny_mk4",
+        "name": "„Gromowładny” MK-IV",
+        "slot": "weapon",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Ciężka strzelba szturmowa z cewką kondensatora wymontowaną z transformatora w Zajezdni.",
+        "passives": [
+          {
+            "name": "Łuk Kordonu",
+            "desc": "Co 3. atak przeskakuje łukiem elektrycznym na 2 pobliskich wrogów (+35% obr.).",
+            "effect_key": "chain_lightning_3rd",
+            "value": 0.35
+          }
+        ]
+      },
+      {
+        "id": "leg_igla_kordonu",
+        "name": "Karabin „Igła Kordonu”",
+        "slot": "weapon",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Długa lufa owinięta miedzianym drutem. Strzela ciszej niż wiatr w szybach wentylacyjnych.",
+        "passives": [
+          {
+            "name": "Przebicie Osłon",
+            "desc": "Trafienia krytyczne ignorują 40% pancerza i skracają cooldown skilli o 0,6 s.",
+            "effect_key": "crit_armor_pen_cdr",
+            "value": 0.4
+          }
+        ]
+      },
+      {
+        "id": "leg_emiter_wschodu",
+        "name": "Emiter „Iskra Wschodu”",
+        "slot": "weapon",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Ręczny projektor pola złożony z podzespołów stacji przekaźnikowej.",
+        "passives": [
+          {
+            "name": "Przepięcie",
+            "desc": "Skille obszarowe zadają +22% obrażeń i przywracają 6 pkt energii za trafienie elity lub bossa.",
+            "effect_key": "aoe_dmg_energy_refund",
+            "value": 0.22
+          }
+        ]
+      },
+      {
+        "id": "leg_pancerz_mlot",
+        "name": "Pancerz Likwidatora „Młot”",
+        "slot": "armor",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Ołowiane płyty z pierwszych ekspedycji w głąb Kordonu. Ciężki, ale niezniszczalny.",
+        "passives": [
+          {
+            "name": "Ołów i Hart",
+            "desc": "Poniżej 40% HP zyskujesz +30% redukcji obrażeń i regenerujesz 2% HP na sekundę.",
+            "effect_key": "low_hp_fortify",
+            "value": 0.3
+          }
+        ]
+      },
+      {
+        "id": "leg_plaszcz_widma",
+        "name": "Kombinezon „Cień Torowiska”",
+        "slot": "armor",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Tkanina przesycona pyłem z anomalii, przez którą sylwetka rozmywa się w biegu.",
+        "passives": [
+          {
+            "name": "Krok w Mgle",
+            "desc": "+14% szybkości ruchu oraz 18% szansy na pełne uniknięcie ciosu wroga.",
+            "effect_key": "move_speed_dodge",
+            "value": 0.18
+          }
+        ]
+      },
+      {
+        "id": "leg_fartuch_alchemika",
+        "name": "Skafander „Kanał-7”",
+        "slot": "armor",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Hermetyczny kombinezon z filtrami węglowymi z podziemnych chłodni.",
+        "passives": [
+          {
+            "name": "Neutralizacja",
+            "desc": "Obrażenia w czasie (kwas/toksyny/elektro) trwają o 30% dłużej i leczą Cię za 10% swojej wartości.",
+            "effect_key": "dot_duration_leech",
+            "value": 0.3
+          }
+        ]
+      },
+      {
+        "id": "leg_lza_emisji",
+        "name": "Artefakt „Łza Emisji”",
+        "slot": "artifact",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Pulsująca kropla stopionego szkła znaleziona po pierwszej fali nad Zajezdnią.",
+        "passives": [
+          {
+            "name": "Echo Fali",
+            "desc": "Użycie Skilla 3 lub 4 wyzwala dodatkowy impuls zadający 45% obrażeń wokół postaci.",
+            "effect_key": "skill_cast_nova",
+            "value": 0.45
+          }
+        ]
+      },
+      {
+        "id": "leg_serce_cewki",
+        "name": "Artefakt „Serce Cewki”",
+        "slot": "artifact",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Ciepły rdzeń ferrytowy, który cicho brzęczy za każdym razem, gdy w pobliżu pojawia się boss.",
+        "passives": [
+          {
+            "name": "Zapas Mocy",
+            "desc": "+25% regeneracji energii oraz +18% obrażeń przeciwko Side Bossom i Bossom Aktu.",
+            "effect_key": "energy_regen_boss_dmg",
+            "value": 0.18
+          }
+        ]
+      },
+      {
+        "id": "leg_bursztyn_kotlowni",
+        "name": "Artefakt „Żar Kotłowni”",
+        "slot": "artifact",
+        "rarity": "legendary",
+        "color": "#eab308",
+        "flavor": "Skrystalizowana żywica przemysłowa, w której wciąż tli się pomarańczowa iskra.",
+        "passives": [
+          {
+            "name": "Krwawy Impuls",
+            "desc": "Pokonanie wroga przywraca 4% maksymalnego HP i daje +15% prędkości ataku na 3 s.",
+            "effect_key": "on_kill_heal_haste",
+            "value": 0.04
+          }
+        ]
+      }
+    ],
+    "godlike": [
+      {
+        "id": "god_kataklizm_00",
+        "name": "„Kataklizm” (Prototyp 00)",
+        "slot": "weapon",
+        "rarity": "godlike",
+        "color": "#ef4444",
+        "flavor": "Eksperymentalna broń z zamkniętego sejfu pod Kordonem. Jej lufa nigdy nie stygnie do zera.",
+        "passives": [
+          {
+            "name": "Rozszczepienie",
+            "desc": "Każdy atak i skill ma 25% szansy wywołać mini-eksplozję za 80% obrażeń broni.",
+            "effect_key": "proc_explosion",
+            "value": 0.8
+          },
+          {
+            "name": "Niestabilny Rdzeń",
+            "desc": "Obrażenia przeciwko celom poniżej 35% HP rosną o +45%.",
+            "effect_key": "execute_dmg",
+            "value": 0.45
+          }
+        ]
+      },
+      {
+        "id": "god_berlo_jadra",
+        "name": "Działko „Puls Jądra”",
+        "slot": "weapon",
+        "rarity": "godlike",
+        "color": "#ef4444",
+        "flavor": "Zbudowane wokół żywego odłamka anomalii — strzela czystą energią Emisji.",
+        "passives": [
+          {
+            "name": "Kaskada Anomalii",
+            "desc": "Wszystkie skille kosztują 20% mniej energii i ładują się o 20% szybciej.",
+            "effect_key": "cost_and_cdr",
+            "value": 0.2
+          },
+          {
+            "name": "Przeciążenie Krytyczne",
+            "desc": "Trafienia krytyczne podpalają cel radiacją na 3 s (+60% dodatkowych obrażeń).",
+            "effect_key": "crit_rad_burn",
+            "value": 0.6
+          }
+        ]
+      },
+      {
+        "id": "god_skafander_kronsztad",
+        "name": "Skafander Jądra „Kronsztad”",
+        "slot": "armor",
+        "rarity": "godlike",
+        "color": "#ef4444",
+        "flavor": "Jedyny egzemplarz, który wrócił z samego epicentrum. Na wizjerze widać spalone ślady po emisji.",
+        "passives": [
+          {
+            "name": "Bariera Izotopowa",
+            "desc": "Co 12 s generuje tarczę pochłaniającą obrażenia równe 25% maksymalnego HP.",
+            "effect_key": "periodic_shield",
+            "value": 0.25
+          },
+          {
+            "name": "Kontratak Strefy",
+            "desc": "Otrzymanie ciosu odbija 35% obrażeń i wysyła falę odrzucającą napastników.",
+            "effect_key": "thorns_shockwave",
+            "value": 0.35
+          }
+        ]
+      },
+      {
+        "id": "god_egzo_widmo",
+        "name": "Egzoszkielet „Czerwony Kordon”",
+        "slot": "armor",
+        "rarity": "godlike",
+        "color": "#ef4444",
+        "flavor": "Lekka rama z tytanu i artefaktowych włókien. Reaguje na ruch, zanim zdążysz o nim pomyśleć.",
+        "passives": [
+          {
+            "name": "Adrenalina Przetrwania",
+            "desc": "Śmiertelny cios raz na 60 s pozostawia Cię z 25% HP i daje 2,5 s nieśmiertelności.",
+            "effect_key": "cheat_death",
+            "value": 0.25
+          },
+          {
+            "name": "Pęd Łowcy",
+            "desc": "+18% szybkości ruchu i +15% szansy na krytyk po każdym zabiciu przez 4 s.",
+            "effect_key": "kill_speed_crit",
+            "value": 0.18
+          }
+        ]
+      },
+      {
+        "id": "god_krwawy_rdzen",
+        "name": "Krwawy Rdzeń Anomalii",
+        "slot": "artifact",
+        "rarity": "godlike",
+        "color": "#ef4444",
+        "flavor": "Ciemnoczerwona kula zawieszona w polu magnetycznym. Licznik Geigera milknie, gdy ją podnosisz.",
+        "passives": [
+          {
+            "name": "Krwiożercza Emisja",
+            "desc": "12% wszystkich zadawanych obrażeń (ataki i skille) zamienia się bezpośrednio w HP.",
+            "effect_key": "global_lifesteal",
+            "value": 0.12
+          },
+          {
+            "name": "Głód Strefy",
+            "desc": "Każdy pokonany wróg daje kumulujący się bonus +3% obrażeń na 6 s (do 10 ładunków).",
+            "effect_key": "kill_stack_dmg",
+            "value": 0.03
+          }
+        ]
+      },
+      {
+        "id": "god_oko_emisji",
+        "name": "Oko Pierwszej Emisji",
+        "slot": "artifact",
+        "rarity": "godlike",
+        "color": "#ef4444",
+        "flavor": "Krystaliczny przekaźnik z chwili narodzin Strefy. W środku wciąż krąży miniaturowa burza.",
+        "passives": [
+          {
+            "name": "Podwójny Impuls",
+            "desc": "Ultimate (Skill 4) zadaje +35% obrażeń i resetuje cooldown Skilla 1 oraz Skilla 2.",
+            "effect_key": "ult_boost_reset",
+            "value": 0.35
+          },
+          {
+            "name": "Znak Zwycięzcy",
+            "desc": "+25% obrażeń przeciwko bossom oraz +15% do szansy na wyższy tier lootu z bossów.",
+            "effect_key": "boss_dmg_magic_find",
+            "value": 0.25
+          }
+        ]
+      }
+    ]
+  },
+  "boss_lines": {
+    "side_bosses": {
+      "rzeznik_z_kotlowni": {
+        "name": "Rzeźnik z Kotłowni",
+        "title": "Zmutowany Kolos",
+        "intro": "Piła rusza z piskiem... Świeże mięso w moim sektorze!",
+        "low_hp": "Jeszcze nie skończyłem ciąć! Podejdź bliżej!",
+        "death": "Kotłownia... gaśnie..."
+      },
+      "wezel_09": {
+        "name": "Węzeł-09",
+        "title": "Zbuntowany Dron Strażniczy",
+        "intro": "WYKRYTO INTRUZA. PROTOKÓŁ KORDON: ELIMINACJA NATYCHMIASTOWA.",
+        "low_hp": "TARCZE KRYTYCZNE. PRZEKIEROWANIE MOCY NA IMPULS EMP.",
+        "death": "BŁĄD RDZENIA... UTRATA... SYGNAŁU..."
+      },
+      "widmo_torowiska": {
+        "name": "Widmo Torowiska",
+        "title": "Pochłonięty Stalker",
+        "intro": "Słyszysz licznik? Za późno, żeby zawrócić do Śluzy-4...",
+        "low_hp": "Anomalia mnie nie puści... i ciebie też nie!",
+        "death": "Wreszcie... cisza..."
+      }
+    },
+    "act_boss": {
+      "nadzorca_krab_7": {
+        "name": "Nadzorca „Krab-7”",
+        "title": "Skażony Mecho-Dźwig Zajezdni",
+        "intro": "ALARM ZAJEZDNI „WSCHÓD”. PRZEKAŹNIK EMISJI CHRONIONY. ROZPOCZYNAM OCZYSZCZANIE.",
+        "phases": {
+          "phase_1_100": "SIŁOWNIKI GOTOWE. ZGNIOTĘ CIĘ POD TOROWISKIEM!",
+          "phase_2_60": "PANCERZ USZKODZONY — ODPALAM SALWĘ OKRĘŻNĄ I WZYWAM OCHRONĘ!",
+          "phase_3_25": "PRZECIĄŻENIE TRANSFORMATORA! JEŚLI PADNĘ, ZABIORĘ CAŁY KORDON ZE SOBĄ!"
+        },
+        "death": "ZASILANIE PRZEKAŹNIKA... ODCIĘTE... EMISJA... WSTRZYMANA..."
+      }
+    }
+  },
+  "zones_and_difficulties": {
+    "zones": [
+      {
+        "id": "zardzewiale_bloki",
+        "name": "Zardzewiałe Bloki",
+        "subtitle": "Ruiny osiedla za kordonem — pierwszy sprawdzian sprzętu."
+      },
+      {
+        "id": "kanaly_chlodnicze",
+        "name": "Kanały Chłodnicze",
+        "subtitle": "Podziemne tunele pełne kwasu, pary i zaginionych stalkerów."
+      },
+      {
+        "id": "zajezdnia_wschod",
+        "name": "Zajezdnia „Wschód”",
+        "subtitle": "Otwarty plac kolejowy i hala transformatorów — tu bije serce Emisji."
+      }
+    ],
+    "difficulties": {
+      "zwiad": {
+        "name": "Zwiad",
+        "subtitle": "Pierwsze przejście Kordonu — zero taryfy ulgowej."
+      },
+      "skazenie": {
+        "name": "Skażenie",
+        "subtitle": "Twardsze hordy, lepszy loot i pierwsze czerwone dropy z bossów."
+      },
+      "emisja": {
+        "name": "Emisja",
+        "subtitle": "Brutalne obrażenia wrogów i wysokie szanse na Legendary i Godlike."
+      },
+      "jadro": {
+        "name": "Jądro Strefy",
+        "subtitle": "Endgame dla weteranów — maksymalne ryzyko, najrzadszy sprzęt."
+      }
+    }
+  }
+}
