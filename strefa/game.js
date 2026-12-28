@@ -922,6 +922,15 @@
     const a = p.angle;
     const crit = Math.random() * 100 < stats.crit + 12;
 
+    // Trigger bespoke 3D Bloom Skill VFX + Hero Physical Cast Animation (20 unique effects!)
+    if (window.Renderer3D && window.Renderer3D.triggerSkillVFX) {
+      const nearTargets = map.enemies
+        .filter(e => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 300)
+        .sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))
+        .slice(0, 10);
+      window.Renderer3D.triggerSkillVFX(p.classId, idx, p.x, p.y, a, nearTargets);
+    }
+
     if (p.classId === 'szturmowiec') {
       if (idx === 0) {
         for (let i = -3; i <= 3; i++) fireProjectile(p.x, p.y, a + i * 0.12, 600, stats.atk * 0.68, crit, '#fb923c', { life: 0.45, radius: 4.5 });
