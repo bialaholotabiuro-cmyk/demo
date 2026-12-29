@@ -267,6 +267,11 @@ class StrefarzRenderer3D {
         0.84  // threshold — keeps concrete/armor razor-sharp while emissives bloom
       );
       this.composer.addPass(this.bloomPass);
+      if (this.isMobile) {
+        // Cheaper bloom on phones: quarter-size blur chain, look stays close.
+        this.bloomPass.setSize(Math.max(64, Math.floor(window.innerWidth * 0.5)), Math.max(64, Math.floor(window.innerHeight * 0.5)));
+        this._bloomHalf = true;
+      }
       this.composer.addPass(new OutputPass());
     } catch (err) {
       console.warn('Bloom fallback:', err);
@@ -315,7 +320,7 @@ class StrefarzRenderer3D {
 
     // 8 Dynamic pooled point lights
     this.lightPool = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < (this.isMobile ? 4 : 8); i++) {
       const pl = new THREE.PointLight(0xffffff, 0, 13, 1.5);
       pl.visible = true; // constant light count: toggling visible recompiles shaders
       this.scene.add(pl);
@@ -437,7 +442,7 @@ class StrefarzRenderer3D {
     this.renderer.setPixelRatio(this._pixelRatio());
     this.renderer.setSize(w, h);
     if (this.composer) this.composer.setSize(w, h);
-    if (this.bloomPass) this.bloomPass.setSize(w, h);
+    if (this.bloomPass) this.bloomPass.setSize(this._bloomHalf ? Math.max(64, Math.floor(w * 0.5)) : w, this._bloomHalf ? Math.max(64, Math.floor(h * 0.5)) : h);
   }
 
   toggleZoom() {
@@ -1270,7 +1275,11 @@ class StrefarzRenderer3D {
   renderGame(state, map, gameTime, screenShake) {
     // Rebuild only when the map changes or when the set of loaded dressing assets changes
     // (so the level is re-dressed once everything needed has arrived, never half-way repeatedly).
-    const dressKey = LEVEL_ASSET_KEYS.map(k => assets3D.isSettled(k) ? (assets3D.isLoaded(k) ? '1' : 'x') : '0').join('') + (terrainTexturesReady() ? 't' : '-');
+    let dressKey = terrainTexturesReady() ? 't' : '-';
+    for (let i = 0; i < LEVEL_ASSET_KEYS.length; i++) {
+      const k = LEVEL_ASSET_KEYS[i];
+      dressKey += assets3D.isSettled(k) ? (assets3D.isLoaded(k) ? '1' : 'x') : '0';
+    }
     if (this.currentMapRef !== map || this.levelDressKey !== dressKey) {
       this.buildLevel(map);
       this.levelDressKey = dressKey;

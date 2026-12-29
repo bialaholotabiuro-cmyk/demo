@@ -2,6 +2,7 @@
 import * as THREE from './lib/three.module.min.js?v=0.6.2';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.2';
 import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.2';
+import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.2';
 import { retargetClips } from './retarget3d.js?v=0.6.2';
 
 const MODEL_BASE = './assets/models/';
@@ -94,6 +95,57 @@ function filterClipsFor(root, clips) {
 }
 
 function specIsHuman(spec) { return !!(spec && spec.width); }
+
+// Merge skinned parts that share one skeleton into a single draw, baking each part colour into vertex colours.
+function mergeSkinnedParts(root) {
+  const parts = [];
+  root.traverse(o => {
+    if (o.isSkinnedMesh && !Array.isArray(o.material) && o.material && o.material.isMeshStandardMaterial && !o.material.map && !o.material.transparent && o.geometry.index) parts.push(o);
+  });
+  if (parts.length < 2) return;
+  const base = parts[0];
+  const same = parts.every(m => m.skeleton.bones.length === base.skeleton.bones.length
+    && m.skeleton.bones.every((b, i) => b === base.skeleton.bones[i])
+    && m.bindMatrix.equals(base.bindMatrix)
+    && m.matrixWorld.equals(base.matrixWorld));
+  if (!same) return;
+  const geos = [];
+  let rough = 0;
+  for (const m of parts) {
+    const g = m.geometry.clone();
+    for (const name of Object.keys(g.attributes)) {
+      if (!['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].includes(name)) g.deleteAttribute(name);
+    }
+    if (!g.attributes.uv) {
+      const n = g.attributes.position.count;
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    }
+    const n = g.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    const c = m.material.color;
+    for (let i = 0; i < n; i++) { col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geos.push(g);
+    rough += m.material.roughness;
+  }
+  const merged = BufferGeometryUtils.mergeGeometries(geos, false);
+  if (!merged) return;
+  const mat = base.material.clone();
+  mat.color.setRGB(1, 1, 1);
+  mat.vertexColors = true;
+  mat.roughness = rough / parts.length;
+  const mesh = new THREE.SkinnedMesh(merged, mat);
+  mesh.name = 'merged_body';
+  mesh.castShadow = parts.some(m => m.castShadow);
+  mesh.receiveShadow = parts.some(m => m.receiveShadow);
+  base.parent.add(mesh);
+  mesh.position.copy(base.position);
+  mesh.quaternion.copy(base.quaternion);
+  mesh.scale.copy(base.scale);
+  mesh.updateMatrix();
+  mesh.bind(base.skeleton, base.bindMatrix);
+  for (const m of parts) m.parent.remove(m);
+}
 
 class GLBAssetManager {
   constructor() {
@@ -304,6 +356,8 @@ class GLBAssetManager {
         }
       });
     }
+
+    if (isSkinned) { cloned.updateMatrixWorld(true); try { mergeSkinnedParts(cloned); } catch (e) { console.warn('[assets3d] merge skipped', key, e); } }
 
     const wrapper = new THREE.Group();
     const scaleMult = opts.scaleMult || 1.0;
