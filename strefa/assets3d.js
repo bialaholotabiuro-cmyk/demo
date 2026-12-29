@@ -1,0 +1,409 @@
+// STREFARZ 3D (Alpha v0.6) — Real .glb Asset Manager & Skeletal AnimationMixer Controller
+import * as THREE from './lib/three.module.min.js?v=0.6.0';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.0';
+import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.0';
+
+const MODEL_BASE = './assets/models/';
+
+// Target world heights (meters) & dark post-apo material grading for Diablo 3 / STALKER atmosphere
+const MODEL_SPECS = {
+  // Shared hero skeletal animation clips (CharacterArmature)
+  hero_anims:        { file: 'hero_anims.glb',       targetH: 1.85, rotY: 0, darken: 1.0,  isAnimOnly: true },
+
+  // 5 Playable Hero Classes (Quaternius modular men, same skeleton family as hero_anims)
+  hero_szturmowiec:  { file: 'hero_szturmowiec.glb', targetH: 2.35, rotY: 0, darken: 0.95, accent: 0x38bdf8 },
+  hero_zwiadowca:    { file: 'hero_zwiadowca.glb',   targetH: 2.30, rotY: 0, darken: 0.94, accent: 0x4ade80 },
+  hero_technik:      { file: 'hero_technik.glb',     targetH: 2.32, rotY: 0, darken: 0.95, accent: 0xfbbf24 },
+  hero_anomalista:   { file: 'hero_anomalista.glb',  targetH: 2.35, rotY: 0, darken: 0.96, accent: 0xc084fc },
+  hero_chemik:       { file: 'hero_chemik.glb',      targetH: 2.32, rotY: 0, darken: 0.95, accent: 0xa3e635 },
+
+  // Enemies
+  enemy_ogar:        { file: 'enemy_ogar.glb',       targetH: 1.22, rotY: 0, darken: 0.42, tint: 0x4a4038, tintAmt: 0.55 }, // Ślepy Ogar — wolf
+  enemy_zombie_a:    { file: 'enemy_zombie_a.glb',   targetH: 1.92, rotY: 0, darken: 0.85, tint: 0x6a6254, tintAmt: 0.25, desat: 0.72, desatMul: 0.78 }, // Maruder
+  enemy_zombie_c:    { file: 'enemy_zombie_c.glb',   targetH: 2.05, rotY: 0, darken: 0.8, tint: 0x5a5648, tintAmt: 0.3, desat: 0.82, desatMul: 0.62 }, // Monter
+  enemy_zombie_b:    { file: 'enemy_zombie_b.glb',   targetH: 1.55, rotY: 0, darken: 0.8, tint: 0x5c584c, tintAmt: 0.3, desat: 0.8, desatMul: 0.66 }, // Skoczek
+
+  // Side Bosses & Act 1 Boss
+  boss_rzeznik:      { file: 'enemy_zombie_c.glb',   targetH: 3.05, rotY: 0, darken: 0.50, tint: 0x6e3a30, tintAmt: 0.45 },
+  boss_wezel:        { file: 'boss_wezel.glb',       targetH: 2.70, rotY: 0, darken: 0.55, tint: 0x3d5566, tintAmt: 0.45 },
+  boss_widmo:        { file: 'enemy_zombie_a.glb',   targetH: 2.90, rotY: 0, darken: 0.48, tint: 0x5a4a78, tintAmt: 0.50 },
+  boss_krab7:        { file: 'boss_krab7.glb',       targetH: 3.85, rotY: 0, darken: 0.50, tint: 0x5a4a42, tintAmt: 0.40 },
+
+  // Props
+  prop_bonfire:      { file: 'prop_bonfire.glb',     targetH: 0.95, rotY: 0, darken: 0.75 },
+  prop_chest:        { file: 'prop_crate_mil.glb',   targetH: 0.0,  fitW: 1.45, rotY: 0, darken: 0.80, keepHalf: '_b' },
+  prop_barrel:       { file: 'prop_barrel_ph.glb',   targetH: 1.08, rotY: 0, darken: 0.62, tint: 0x5c5a50, tintAmt: 0.35 },
+  prop_tree1:        { file: 'prop_tree1.glb',       targetH: 5.20, rotY: 0, darken: 0.55 },
+  prop_tree2:        { file: 'prop_tree2.glb',       targetH: 4.80, rotY: 0, darken: 0.55 },
+  prop_car:          { file: 'prop_car_covered.glb', targetH: 0.0,  fitW: 4.3, rotY: 0, darken: 0.70 },
+  prop_lamp:         { file: 'prop_lamp_ph.glb',     targetH: 4.40, rotY: 0, darken: 0.70 },
+  prop_rock_a:       { file: 'prop_rock_a.glb',      targetH: 1.0,  rotY: 0, darken: 0.80 },
+  prop_rock_b:       { file: 'prop_rock_b.glb',      targetH: 1.0,  rotY: 0, darken: 0.80 },
+  prop_rock_moss:    { file: 'prop_rock_moss.glb',   targetH: 1.0,  rotY: 0, darken: 0.80 },
+  prop_rifle:        { file: 'prop_rifle.glb',       targetH: 0.0,  rotY: 0, darken: 0.75 }
+};
+
+// Assets the gameplay level needs before it is considered fully dressed.
+export const LEVEL_ASSET_KEYS = [
+  'prop_bonfire', 'prop_car', 'prop_lamp', 'prop_tree1', 'prop_tree2', 'prop_barrel', 'prop_chest',
+  'prop_rock_a', 'prop_rock_b', 'prop_rock_moss', 'prop_rifle',
+  'enemy_ogar', 'enemy_zombie_a', 'enemy_zombie_b', 'enemy_zombie_c',
+  'boss_wezel', 'boss_krab7'
+];
+
+
+function applyDesat(m, spec) {
+  if (!m || !spec || !spec.desat) return;
+  const amt = spec.desat;
+  const mul = spec.desatMul ?? 0.7;
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float gL = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gL) * vec3(1.05, 0.98, 0.86), ${amt.toFixed(2)});
+        diffuseColor.rgb *= ${mul.toFixed(2)};
+      }`);
+  };
+  m.customProgramCacheKey = () => 'desat_' + amt + '_' + mul;
+  m.needsUpdate = true;
+}
+function findClip(clips, patterns) {
+  if (!clips || !clips.length) return null;
+  for (const pat of patterns) {
+    const re = new RegExp(pat, 'i');
+    const hit = clips.find(c => re.test(c.name));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// Drop animation tracks that target nodes missing on this rig (e.g. "Body", "PT.L" from the
+// animation donor file) so the mixer does not spam warnings.
+function filterClipsFor(root, clips) {
+  const names = new Set();
+  root.traverse(o => { if (o.name) names.add(o.name); });
+  return clips.map(c => {
+    const tracks = c.tracks.filter(t => {
+      const dot = t.name.lastIndexOf('.');
+      const node = THREE.PropertyBinding.parseTrackName(t.name).nodeName;
+      return names.has(node);
+    });
+    return new THREE.AnimationClip(c.name, c.duration, tracks);
+  });
+}
+
+class GLBAssetManager {
+  constructor() {
+    this.loader = new GLTFLoader();
+    this.cache = new Map();       // key -> entry
+    this.failed = new Set();
+    this.pending = new Map();     // key -> Promise
+    this.heroClips = [];
+    this.onAssetReady = null;
+    this._queue = [];
+    this._active = 0;
+    this._maxConcurrent = 6;
+  }
+
+  isLoaded(key) { return this.cache.has(key); }
+  isSettled(key) { return this.cache.has(key) || this.failed.has(key); }
+  hasHeroAnims() { return this.heroClips.length > 0; }
+  allSettled(keys) { return keys.every(k => this.isSettled(k)); }
+
+  _pump() {
+    while (this._active < this._maxConcurrent && this._queue.length) {
+      const job = this._queue.shift();
+      this._active++;
+      job(() => { this._active--; this._pump(); });
+    }
+  }
+
+  load(key) {
+    if (this.cache.has(key)) return Promise.resolve(this.cache.get(key));
+    if (this.pending.has(key)) return this.pending.get(key);
+    const spec = MODEL_SPECS[key];
+    if (!spec) return Promise.resolve(null);
+
+    const p = new Promise((resolve) => {
+      const start = (done) => {
+        this.loader.load(
+          MODEL_BASE + spec.file,
+          (gltf) => {
+            try {
+              const entry = this._prepare(key, spec, gltf);
+              this.cache.set(key, entry);
+              if (key === 'hero_anims') this.heroClips = entry.animations;
+              if (this.onAssetReady) this.onAssetReady(key);
+              resolve(entry);
+            } catch (e) {
+              console.warn('[assets3d] prepare failed', key, e);
+              this.failed.add(key);
+              resolve(null);
+            }
+            done();
+          },
+          undefined,
+          (err) => {
+            console.warn('[assets3d] Failed to load', key, err);
+            this.failed.add(key);
+            resolve(null);
+            done();
+          }
+        );
+      };
+      this._queue.push(start);
+      this._pump();
+    });
+    this.pending.set(key, p);
+    return p;
+  }
+
+  _prepare(key, spec, gltf) {
+    const root = gltf.scene;
+    // Military crate pack contains two crates side by side: drop variant "_b".
+    if (spec.keepHalf) {
+      const drop = [];
+      root.traverse(o => { if (o.name && o.name.endsWith(spec.keepHalf)) drop.push(o); });
+      drop.forEach(o => o.parent && o.parent.remove(o));
+    }
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    let scale;
+    if (spec.fitW) scale = spec.fitW / Math.max(0.05, Math.max(size.x, size.z));
+    else if (spec.targetH > 0) scale = spec.targetH / Math.max(0.05, size.y);
+    else scale = 1;
+    const yOffset = -box.min.y * scale;
+
+    const tintCol = spec.tint ? new THREE.Color(spec.tint) : null;
+    root.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          if (m.color) {
+            m.color.multiplyScalar(spec.darken ?? 0.78);
+            if (tintCol) m.color.lerp(tintCol, spec.tintAmt ?? 0.28);
+          }
+          if ('roughness' in m) m.roughness = Math.min(0.95, Math.max(0.32, (m.roughness ?? 0.7) * 1.08));
+          if ('metalness' in m && m.metalness > 0.8 && !m.metalnessMap) m.metalness = 0.6;
+          if ('envMapIntensity' in m) m.envMapIntensity = 1.0;
+          if (spec.desat) {
+            const amt = spec.desat;
+            const mul = spec.desatMul ?? 0.7;
+            m.onBeforeCompile = (shader) => {
+              shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+              {
+                float gL = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gL) * vec3(1.05, 0.98, 0.86), ${amt.toFixed(2)});
+                diffuseColor.rgb *= ${mul.toFixed(2)};
+              }`);
+            };
+            m.customProgramCacheKey = () => 'desat_' + amt + '_' + mul;
+          }
+          m.needsUpdate = true;
+        }
+      }
+    });
+
+    return { scene: root, animations: gltf.animations || [], scale, yOffset, size, spec };
+  }
+
+  // Load everything needed up front, in parallel (bounded concurrency), heroes first.
+  preloadPriority(initialClassId = 'szturmowiec') {
+    const heroKey = `hero_${initialClassId}`;
+    const order = ['hero_anims', heroKey, ...LEVEL_ASSET_KEYS,
+      ...Object.keys(MODEL_SPECS).filter(k => k.startsWith('hero_'))];
+    const seen = new Set();
+    const all = [];
+    for (const k of order) if (!seen.has(k)) { seen.add(k); all.push(this.load(k)); }
+    return Promise.all(all);
+  }
+
+  // Collect individual rock geometries (world-baked, centred on XZ, base at y=0, unit footprint)
+  getRockPrototypes() {
+    if (this._rocks) return this._rocks;
+    const out = [];
+    for (const key of ['prop_rock_a', 'prop_rock_b', 'prop_rock_moss']) {
+      const entry = this.cache.get(key);
+      if (!entry) continue;
+      entry.scene.updateMatrixWorld(true);
+      entry.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const g = o.geometry.clone();
+        g.applyMatrix4(o.matrixWorld);
+        g.computeBoundingBox();
+        const bb = g.boundingBox;
+        const c = new THREE.Vector3(); bb.getCenter(c);
+        const s = new THREE.Vector3(); bb.getSize(s);
+        const foot = Math.max(s.x, s.z) || 1;
+        g.translate(-c.x, -bb.min.y, -c.z);
+        g.scale(1 / foot, 1 / foot, 1 / foot);
+        const mat = Array.isArray(o.material) ? o.material[0].clone() : o.material.clone();
+        if (mat.color) mat.color.multiplyScalar(0.62);
+        mat.roughness = 0.95;
+        out.push({ geometry: g, material: mat, relH: s.y / foot });
+      });
+    }
+    if (out.length) this._rocks = out;
+    return out;
+  }
+
+  instantiate(key, opts = {}) {
+    const entry = this.cache.get(key);
+    if (!entry) return null;
+
+    const isHero = key.startsWith('hero_') && key !== 'hero_anims';
+    const isSkinned = isHero || key.startsWith('enemy_') || key.startsWith('boss_');
+    const cloned = isSkinned ? SkeletonUtils.clone(entry.scene) : entry.scene.clone(true);
+
+    if (isSkinned || opts.uniqueMat) {
+      cloned.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          obj.material = Array.isArray(obj.material)
+            ? obj.material.map(m => m.clone())
+            : obj.material.clone();
+          if (opts.explosiveTint && obj.material.color) {
+            obj.material.color.lerp(new THREE.Color(0x6b2418), 0.55);
+          }
+          const spec = entry.spec;
+          if (spec && spec.desat) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) applyDesat(m, spec);
+          }
+        }
+      });
+    }
+
+    const wrapper = new THREE.Group();
+    const scaleMult = opts.scaleMult || 1.0;
+    cloned.scale.setScalar(entry.scale * scaleMult);
+    cloned.position.y = entry.yOffset * scaleMult;
+    if (entry.spec.rotY) cloned.rotation.y = entry.spec.rotY;
+    wrapper.add(cloned);
+
+    wrapper.userData.isGLB = true;
+    wrapper.userData.glbKey = key;
+    wrapper.userData.body = cloned;
+
+    if (isHero && entry.spec.accent) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.50, 0.62, 28),
+        new THREE.MeshBasicMaterial({
+          color: entry.spec.accent, side: THREE.DoubleSide, transparent: true, opacity: 0.42,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      wrapper.add(ring);
+    }
+
+    // Chest lid reference (military crate)
+    if (key === 'prop_chest') {
+      const lidParts = [];
+      cloned.traverse(o => { if (/lid_a|loop_a|latch_a/.test(o.name)) lidParts.push(o); });
+      wrapper.userData.lidParts = lidParts;
+    }
+
+    let clips = isHero ? this.heroClips : entry.animations;
+    if (clips && clips.length > 0 && isSkinned) {
+      clips = filterClipsFor(cloned, clips);
+      const mixer = new THREE.AnimationMixer(cloned);
+      const idleClip = findClip(clips, ['Idle_Gun_Pointing', 'Idle_Neutral', 'ZombieIdle', 'Idle$', 'Idle']);
+      // Normal locomotion uses plain Run (never Run_Shoot / Run_Arms)
+      const runClip = findClip(clips, ['\\|Run$', '^Run$', 'ZombieRun', 'Gallop$', 'Walk']);
+      const attackClip = findClip(clips, ['Gun_Shoot', 'ZombieBite', 'Shoot$', 'Attack$', 'Punch', 'Weapon']);
+      const skillClip = findClip(clips, ['Sword_Slash', 'Kick_Right', 'Punch_Right', 'Attack\\.001', 'Jump', 'Weapon']);
+      const hitClip = findClip(clips, ['HitRecieve$', 'HitReact', 'Hit']);
+
+      const actions = {};
+      if (idleClip) actions.idle = mixer.clipAction(idleClip);
+      if (runClip) actions.run = mixer.clipAction(runClip);
+      if (attackClip) actions.attack = mixer.clipAction(attackClip);
+      if (skillClip) actions.skill = mixer.clipAction(skillClip);
+      if (hitClip) actions.hit = mixer.clipAction(hitClip);
+
+      if (actions.idle) {
+        actions.idle.play();
+        actions.idle.time = Math.random() * (idleClip.duration || 1);
+      }
+
+      wrapper.userData.mixer = mixer;
+      wrapper.userData.actions = actions;
+      wrapper.userData.activeAction = actions.idle || null;
+      wrapper.userData.animState = 'idle';
+      wrapper.userData.oneShotTimer = 0;
+      wrapper.userData.clipNames = Object.fromEntries(Object.entries(actions).map(([k, a]) => [k, a.getClip().name]));
+
+      wrapper.userData.playAnim = (name, oneShotDur = 0) => {
+        const next = actions[name] || actions.idle;
+        if (!next) return;
+        if (oneShotDur > 0) {
+          wrapper.userData.oneShotTimer = oneShotDur;
+          next.reset();
+          next.setLoop(THREE.LoopOnce, 1);
+          next.clampWhenFinished = false;
+          if (wrapper.userData.activeAction && wrapper.userData.activeAction !== next) {
+            wrapper.userData.activeAction.fadeOut(0.08);
+          }
+          next.fadeIn(0.08).play();
+          wrapper.userData.activeAction = next;
+          wrapper.userData.animState = name;
+          return;
+        }
+        if (wrapper.userData.animState === name && wrapper.userData.oneShotTimer <= 0) return;
+        next.setLoop(THREE.LoopRepeat, Infinity);
+        if (wrapper.userData.activeAction && wrapper.userData.activeAction !== next) {
+          wrapper.userData.activeAction.fadeOut(0.14);
+        }
+        next.reset().fadeIn(0.14).play();
+        wrapper.userData.activeAction = next;
+        wrapper.userData.animState = name;
+      };
+    }
+
+    // Weapon in the hero's right hand
+    if (isHero && this.cache.has('prop_rifle') && opts.weapon !== false) {
+      const hand = cloned.getObjectByName('HandR') || cloned.getObjectByName('Hand.R');
+      if (hand) {
+        const gun = this._makeRifle();
+        if (gun) hand.add(gun);
+      }
+    }
+    return wrapper;
+  }
+
+  _makeRifle() {
+    const entry = this.cache.get('prop_rifle');
+    if (!entry) return null;
+    if (!this._rifleProto) {
+      const src = entry.scene.clone(true);
+      src.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(src);
+      const size = new THREE.Vector3(); box.getSize(size);
+      const len = Math.max(size.x, size.y, size.z) || 1;
+      const proto = new THREE.Group();
+      const inner = new THREE.Group();
+      inner.add(src);
+      // Longest axis -> +Z (forward). Determine axis.
+      if (size.x >= size.y && size.x >= size.z) inner.rotation.y = -Math.PI / 2;
+      else if (size.y >= size.x && size.y >= size.z) inner.rotation.x = Math.PI / 2;
+      proto.add(inner);
+      proto.userData.len = len;
+      this._rifleProto = proto;
+    }
+    const g = this._rifleProto.clone(true);
+    // Bone space: heroes are authored at scale 100 on mesh nodes, bones are ~1 unit.
+    // Compute world scale of hand later is hard; use a fixed factor tuned visually.
+    const targetLen = 0.95; // meters in world
+    g.userData.isRifle = true;
+    g.userData.targetLen = targetLen;
+    return g;
+  }
+}
+
+export const assets3D = new GLBAssetManager();

@@ -1,0 +1,26 @@
+STREFARZ — Alpha v0.6 (demo na przykładowych danych)
+Zasoby 3D i tekstury użyte w tej wersji:
+
+Modele postaci i animacje
+- Quaternius — Modular Men (Swat, Adventurer, Worker, Spacesuit, Punk) oraz wspólne animacje postaci. CC0.
+  https://quaternius.com/
+- Quaternius — Animated Zombie (enemy_zombie_a, Maruder). CC-BY 3.0.
+  https://poly.pizza/m/jkrEvQZb8J
+- Quaternius — Zombie (enemy_zombie_b, Skoczek). CC0.
+  https://poly.pizza/m/JoBvxIUpZP
+- Quaternius — Zombie (enemy_zombie_c, Monter oraz boss Rzeźnik). CC0.
+  https://poly.pizza/m/VlXjG0N8Eg
+- Quaternius — Wolf (Ślepy Ogar), cyberpunk enemy (Węzeł-09), mech / spider boss (Krab-7). CC0.
+- Quaternius — Guns Pack, karabin w dłoni bohatera. CC0.
+
+Rekwizyty
+- Poly Haven — barrel_03, old_military_crate, street_lamp_01, covered_car, rock_07, rock_09, rock_moss_set_01. CC0.
+  https://polyhaven.com/
+- Quaternius — Bonfire, dead birch trees. CC0.
+
+Tekstury terenu i ruin
+- ambientCG — Ground103, Ground048, Ground037. CC0. https://ambientcg.com/
+- Poly Haven — brown_mud_rocks_01, concrete_floor_damaged_01, brown_mud_leaves_01, brick_wall_02, damaged_plaster. CC0.
+
+Silnik
+- Three.js r170, licencja MIT. https://threejs.org/

@@ -1,10 +1,10 @@
-// STREFARZ 3D (Alpha v0.5 — Next-Gen 2026) — Three.js WebGL PBR + UnrealBloomPass + 20 Unique Skill VFX
-import * as THREE from './lib/three.module.min.js';
-import { EffectComposer } from './lib/post/EffectComposer.js';
-import { RenderPass } from './lib/post/RenderPass.js';
-import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js';
-import { OutputPass } from './lib/post/OutputPass.js';
-import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js';
+// STREFARZ 3D (Alpha v0.6 — Real .glb Skeletal 3D & Diablo-Style Atmosphere) — Three.js WebGL PBR + UnrealBloomPass + 20 Unique Skill VFX
+import * as THREE from './lib/three.module.min.js?v=0.6.0';
+import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.0';
+import { RenderPass } from './lib/post/RenderPass.js?v=0.6.0';
+import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.0';
+import { OutputPass } from './lib/post/OutputPass.js?v=0.6.0';
+import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.0';
 import {
   createHeroModel,
   applyHeroSkillAnimation,
@@ -12,8 +12,25 @@ import {
   createPropModel,
   createAnomalyModel,
   createLootPillar
-} from './models3d.js';
-import { SkillVFXManager } from './vfx3d.js';
+} from './models3d.js?v=0.6.0';
+import { SkillVFXManager } from './vfx3d.js?v=0.6.0';
+import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.0';
+import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.0';
+import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.0';
+
+function enemyToGLBKey(kind, isSideBoss, isBoss) {
+  if (isBoss || kind === 'krab7' || kind === 'krab') return 'boss_krab7';
+  if (isSideBoss) {
+    if (kind === 'rzeznik') return 'boss_rzeznik';
+    if (kind === 'wezel') return 'boss_wezel';
+    return 'boss_widmo';
+  }
+  if (kind === 'ogar' || kind === 'hound') return 'enemy_ogar';
+  if (kind === 'maruder') return 'enemy_zombie_a';
+  if (kind === 'monter' || kind === 'brute') return 'enemy_zombie_c';
+  if (kind === 'skoczek' || kind === 'jumper') return 'enemy_zombie_b';
+  return 'enemy_zombie_a';
+}
 
 const TILE_PX = 48;
 const S = 1 / 24; // 48px tile === 2.0 meters in 3D world
@@ -72,9 +89,44 @@ function attachEnemyDecor(enemyMesh, e) {
   return enemyMesh;
 }
 
-function animateChar(mesh, t, moving, hitFlash, atkPulse) {
+function animateChar(mesh, t, moving, hitFlash, atkPulse, dt = 0.016) {
   const ud = mesh.userData;
   if (!ud || !ud.body) return;
+
+  // Real skeletal GLB animation path (AnimationMixer)
+  if (ud.isGLB) {
+    if (ud.mixer) {
+      if (ud.oneShotTimer > 0) {
+        ud.oneShotTimer = Math.max(0, ud.oneShotTimer - dt);
+      } else if (ud.playAnim) {
+        ud.playAnim(moving ? 'run' : 'idle');
+      }
+      ud.mixer.update(dt);
+    } else {
+      // Fallback breathing if clips not yet attached
+      ud.body.position.y = (ud.baseY || 0) + (moving ? Math.abs(Math.sin(t * 10)) * 0.06 : Math.sin(t * 2.4) * 0.015);
+    }
+    // Hit flash tint for GLB models
+    const flashing = hitFlash > 0;
+    if (ud._wasFlashing !== flashing) {
+      ud._wasFlashing = flashing;
+      ud.body.traverse((c) => {
+        if (c.isMesh && c.material && c.material.emissive) {
+          if (flashing) {
+            c.userData._oldEm = c.material.emissive.getHex();
+            c.userData._oldEmI = c.material.emissiveIntensity;
+            c.material.emissive.setHex(0xffffff);
+            c.material.emissiveIntensity = 1.1;
+          } else if (c.userData._oldEm !== undefined) {
+            c.material.emissive.setHex(c.userData._oldEm);
+            c.material.emissiveIntensity = c.userData._oldEmI;
+          }
+        }
+      });
+    }
+    return;
+  }
+
   const spd = moving ? 10.5 : 2.2;
   const amp = moving ? 0.55 : 0.04;
 
@@ -143,7 +195,7 @@ class StrefarzRenderer3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.48;
+    this.renderer.toneMappingExposure = 1.22;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x090e0b);
@@ -184,11 +236,15 @@ class StrefarzRenderer3D {
     this.tmpVec = new THREE.Vector3();
     this.tmpHit = new THREE.Vector3();
 
-    // Lighting rig
-    this.hemiLight = new THREE.HemisphereLight(0x8fb3a5, 0x363c31, 1.45);
+    // Diablo 3-inspired high-contrast 3-point lighting rig (key + cool rim + moody hemi)
+    this.hemiLight = new THREE.HemisphereLight(0x7c9fb0, 0x262922, 0.96);
     this.scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xfff0d4, 2.2);
+    this.rimLight = new THREE.DirectionalLight(0x60a5fa, 0.92);
+    this.rimLight.position.set(-14, 10, -16);
+    this.scene.add(this.rimLight);
+
+    this.dirLight = new THREE.DirectionalLight(0xffeed0, 2.55);
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.width = 1024;
     this.dirLight.shadow.mapSize.height = 1024;
@@ -226,6 +282,7 @@ class StrefarzRenderer3D {
 
     // 20 Unique 3D Skill VFX Manager!
     this.skillVFX = new SkillVFXManager(this.scene);
+    this.assets3D = assets3D;
 
     // Tracked dynamic 3D meshes
     this.heroMesh = null;
@@ -277,9 +334,15 @@ class StrefarzRenderer3D {
     this.ashPoints = new THREE.Points(ashGeo, ashMat);
     this.scene.add(this.ashPoints);
 
+    // Kick off priority .glb preload immediately
+    this.levelDressKey = null;
+    preloadTerrainTextures();
+    assets3D.preloadPriority('szturmowiec');
+
     // Build Live 3D Title Diorama
     this.titleHeroClass = null;
     this.titleHeroMesh = null;
+    this.titleHeroIsGLB = false;
     this._buildTitleDiorama();
 
     this.currentMapRef = null;
@@ -316,6 +379,9 @@ class StrefarzRenderer3D {
 
   triggerAttackPulse() {
     this.atkPulse = 1.0;
+    if (this.heroMesh?.userData?.isGLB && this.heroMesh.userData.playAnim) {
+      this.heroMesh.userData.playAnim('attack', 0.34);
+    }
   }
 
   // Trigger one of the 20 unique 3D skill animations + bloom VFX!
@@ -324,7 +390,118 @@ class StrefarzRenderer3D {
     if (this.heroMesh && this.heroMesh.userData) {
       const dur = skillIdx === 3 ? 0.85 : 0.48;
       this.heroMesh.userData.skillAnim = { key: `${classId}_${skillIdx}`, life: dur, max: dur };
+      if (this.heroMesh.userData.isGLB && this.heroMesh.userData.playAnim) {
+        this.heroMesh.userData.playAnim(skillIdx === 3 ? 'skill' : 'attack', dur);
+      }
     }
+  }
+
+  _makeHeroMesh(classId) {
+    const key = `hero_${classId}`;
+    assets3D.load(key);
+    if (assets3D.isLoaded(key) && assets3D.hasHeroAnims()) {
+      const hero = attachHeroShield(assets3D.instantiate(key));
+      this._fitHeroWeapon(hero);
+      return hero;
+    }
+    return attachHeroShield(createHeroModel(classId));
+  }
+
+  // Scale & orient the rifle so it sits in the right hand at ~0.95 m length regardless of bone scale
+  _fitHeroWeapon(hero) {
+    let gun = null;
+    hero.traverse(o => { if (o.userData && o.userData.isRifle) gun = o; });
+    if (!gun) return;
+    const hand = gun.parent;
+    gun.scale.setScalar(1);
+    gun.quaternion.identity();
+    gun.position.set(0, 0, 0);
+    hero.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(gun);
+    const sz = new THREE.Vector3(); bb.getSize(sz);
+    const worldLen = Math.max(sz.x, sz.y, sz.z) || 1;
+    const want = gun.userData.targetLen || 0.95;
+    gun.scale.setScalar(want / worldLen);
+    // align rifle axes with the hero wrapper axes (character faces +Z)
+    const hq = new THREE.Quaternion();
+    const wq = new THREE.Quaternion();
+    hand.getWorldQuaternion(hq);
+    hero.getWorldQuaternion(wq);
+    gun.quaternion.copy(hq.invert().multiply(wq));
+    hero.updateMatrixWorld(true);
+  }
+
+  _makeEnemyMesh(e) {
+    const key = enemyToGLBKey(e.kind, e.isSideBoss, e.isBoss);
+    assets3D.load(key);
+    if (assets3D.isLoaded(key)) {
+      return attachEnemyDecor(assets3D.instantiate(key), e);
+    }
+    return attachEnemyDecor(createEnemyModel(e.kind, e.isSideBoss, e.isBoss), e);
+  }
+
+  _makePropMesh(kind) {
+    if (kind === 'wreck' && assets3D.isLoaded('prop_car')) {
+      const m = assets3D.instantiate('prop_car');
+      m.rotation.z = 0.06;
+      return m;
+    }
+    if (kind === 'lamp' && assets3D.isLoaded('prop_lamp')) {
+      const m = assets3D.instantiate('prop_lamp');
+      // soft glow at the lamp head instead of a hard light cone
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      glow.scale.set(1.6, 1.6, 1);
+      glow.position.set(0, 4.15, 0);
+      m.add(glow);
+      return m;
+    }
+    if (kind === 'campfire' && assets3D.isLoaded('prop_bonfire')) {
+      const m = assets3D.instantiate('prop_bonfire');
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.85, 10),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      flame.position.y = 0.52;
+      m.add(flame);
+      const inner = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.52, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      inner.position.y = 0.44;
+      m.add(inner);
+      m.userData.flame = flame;
+      m.userData.inner = inner;
+      return m;
+    }
+    if (kind === 'chest' && assets3D.isLoaded('prop_chest')) {
+      const m = assets3D.instantiate('prop_chest');
+      // hinge pivot at the back edge of the lid so the opened state is visible
+      const parts = m.userData.lidParts || [];
+      if (parts.length) {
+        m.updateMatrixWorld(true);
+        const body = m.userData.body;
+        const bb = new THREE.Box3();
+        for (const lp of parts) bb.union(new THREE.Box3().setFromObject(lp));
+        const pivot = new THREE.Group();
+        const hingeWorld = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, bb.min.z);
+        body.add(pivot);
+        pivot.position.copy(body.worldToLocal(hingeWorld.clone()));
+        body.updateMatrixWorld(true);
+        for (const lp of parts) pivot.attach(lp);
+        m.userData.lid = pivot;
+      }
+      return m;
+    }
+    if ((kind === 'barrel' || kind === 'barrel_explosive') && assets3D.isLoaded('prop_barrel')) {
+      return assets3D.instantiate('prop_barrel', {
+        uniqueMat: kind === 'barrel_explosive',
+        explosiveTint: kind === 'barrel_explosive'
+      });
+    }
+    return createPropModel(kind, this.hazardTex, this.glowTex);
   }
 
   _present() {
@@ -335,60 +512,88 @@ class StrefarzRenderer3D {
     }
   }
 
-  // ==================== LIVE 3D TITLE DIORAMA ====================
+  // ==================== LIVE 3D TITLE DIORAMA (REAL .GLB) ====================
   _buildTitleDiorama() {
+    while (this.titleGroup.children.length > 0) {
+      this.titleGroup.remove(this.titleGroup.children[0]);
+    }
+    this.titleHeroMesh = null;
+    this.titleHeroClass = null;
+    this.titleHeroIsGLB = false;
+
     const tex = createZoneTextures(0);
-    tex.floorMap.repeat.set(8, 8);
-    tex.floorNormal.repeat.set(8, 8);
-    tex.floorRough.repeat.set(8, 8);
-    const gnd = new THREE.Mesh(
-      new THREE.PlaneGeometry(34, 34),
-      new THREE.MeshStandardMaterial({
-        map: tex.floorMap,
-        normalMap: tex.floorNormal,
-        normalScale: new THREE.Vector2(1.15, 1.15),
-        roughnessMap: tex.floorRough,
-        roughness: 0.92,
-        metalness: 0.14
-      })
-    );
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), createTerrainMaterial(0));
     gnd.rotation.x = -Math.PI / 2;
     gnd.receiveShadow = true;
     this.titleGroup.add(gnd);
 
-    const wMat = new THREE.MeshStandardMaterial({
-      map: tex.wallMap,
-      normalMap: tex.wallNormal,
-      normalScale: new THREE.Vector2(1.1, 1.1),
-      roughness: 0.82,
-      metalness: 0.18
-    });
-    for (let i = -3; i <= 3; i++) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.0 + (i % 2) * 0.5, 1.0), wMat);
-      wall.position.set(i * 2.2, 1.5, -5.2);
-      wall.castShadow = true;
-      wall.receiveShadow = true;
-      this.titleGroup.add(wall);
+    // Dark ruined masonry backdrop with rubble (no cheerful apartment block)
+    {
+      const ruinMat = createRuinMaterial(0);
+      for (let i = -4; i <= 4; i++) {
+        const hh = 2.4 + ((i * 7) % 3) * 0.6 + (i % 2) * 0.4;
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(2.3, hh, 1.2), ruinMat);
+        wall.position.set(i * 2.25, hh / 2 - 0.05, -7.6);
+        wall.rotation.y = ((i % 3) - 1) * 0.05;
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        this.titleGroup.add(wall);
+      }
+      const rocks = assets3D.getRockPrototypes();
+      rocks.forEach((proto, i) => {
+        for (let k = 0; k < 3; k++) {
+          const m = new THREE.Mesh(proto.geometry, proto.material);
+          const sc = 1.4 + ((i + k) % 3) * 0.5;
+          m.scale.set(sc, sc * 0.9, sc);
+          m.position.set(-8 + i * 2.6 + k * 5.1, -0.1, -5.6 - (k % 2) * 0.8);
+          m.rotation.y = i + k;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          this.titleGroup.add(m);
+        }
+      });
     }
-    const wreck = createPropModel('wreck', this.hazardTex, this.glowTex);
-    wreck.position.set(-4.2, 0, -2.1);
-    wreck.rotation.y = 0.55;
+
+    // Broken Gothic/Soviet ruins & dead Zone trees
+    if (assets3D.isLoaded('prop_column')) {
+      const c1 = assets3D.instantiate('prop_column');
+      c1.position.set(-4.8, 0, -4.4);
+      c1.rotation.y = 0.7;
+      this.titleGroup.add(c1);
+      const c2 = assets3D.instantiate('prop_column', { scaleMult: 0.85 });
+      c2.position.set(4.9, 0, -4.8);
+      c2.rotation.y = -1.1;
+      this.titleGroup.add(c2);
+    }
+    if (assets3D.isLoaded('prop_tree1')) {
+      const t1 = assets3D.instantiate('prop_tree1');
+      t1.position.set(-6.4, 0, -2.8);
+      this.titleGroup.add(t1);
+      const t2 = assets3D.instantiate('prop_tree1', { scaleMult: 0.88 });
+      t2.position.set(6.0, 0, -2.2);
+      t2.rotation.y = 1.9;
+      this.titleGroup.add(t2);
+    }
+
+    const wreck = this._makePropMesh('wreck');
+    wreck.position.set(-3.8, 0, -1.8);
+    wreck.rotation.y = 0.58;
     this.titleGroup.add(wreck);
 
-    const lamp = createPropModel('lamp', this.hazardTex, this.glowTex);
-    lamp.position.set(3.8, 0, -2.6);
+    const lamp = this._makePropMesh('lamp');
+    lamp.position.set(3.5, 0, -2.3);
     lamp.rotation.y = -0.8;
     this.titleGroup.add(lamp);
 
-    this.titleCampfire = createPropModel('campfire', this.hazardTex, this.glowTex);
+    this.titleCampfire = this._makePropMesh('campfire');
     this.titleCampfire.position.set(1.5, 0, 0.9);
     this.titleGroup.add(this.titleCampfire);
 
-    const barrel1 = createPropModel('barrel_explosive', this.hazardTex, this.glowTex);
-    barrel1.position.set(-2.3, 0, -3.4);
+    const barrel1 = this._makePropMesh('barrel_explosive');
+    barrel1.position.set(-2.1, 0, -3.2);
     this.titleGroup.add(barrel1);
-    const barrel2 = createPropModel('barrel', this.hazardTex, this.glowTex);
-    barrel2.position.set(-1.5, 0, -3.7);
+    const barrel2 = this._makePropMesh('barrel');
+    barrel2.position.set(-1.3, 0, -3.5);
     this.titleGroup.add(barrel2);
   }
 
@@ -397,17 +602,28 @@ class StrefarzRenderer3D {
     this.titleGroup.visible = true;
     this.scene.environment = this._getEnvMap(0);
 
-    if (this.titleHeroClass !== classId) {
+    const dt = Math.min(0.05, Math.max(0.001, t - (this._lastTitleT || t)));
+    this._lastTitleT = t;
+
+    const titleKey = ['prop_car', 'prop_bonfire', 'prop_lamp', 'prop_barrel', 'prop_tree1', 'prop_rock_a', 'prop_rock_b'].map(k => assets3D.isSettled(k) ? '1' : '0').join('') + (terrainTexturesReady() ? 't' : '-');
+    if (this.titleDressKey !== titleKey) {
+      this.titleDressKey = titleKey;
+      this._buildTitleDiorama();
+    }
+
+    const wantHeroGLB = assets3D.isLoaded(`hero_${classId}`) && assets3D.hasHeroAnims();
+    if (this.titleHeroClass !== classId || (wantHeroGLB && !this.titleHeroIsGLB)) {
       if (this.titleHeroMesh) this.titleGroup.remove(this.titleHeroMesh);
       this.titleHeroClass = classId;
-      this.titleHeroMesh = attachHeroShield(createHeroModel(classId));
+      this.titleHeroMesh = this._makeHeroMesh(classId);
+      this.titleHeroIsGLB = !!this.titleHeroMesh.userData.isGLB;
       this.titleHeroMesh.position.set(-0.3, 0, 0.1);
       this.titleHeroMesh.rotation.y = 0.35;
       this.titleGroup.add(this.titleHeroMesh);
     }
 
     if (this.titleHeroMesh) {
-      animateChar(this.titleHeroMesh, t, false, 0, 0);
+      animateChar(this.titleHeroMesh, t, false, 0, 0, dt);
       this.titleHeroMesh.rotation.y = 0.35 + Math.sin(t * 0.45) * 0.25;
     }
 
@@ -437,6 +653,258 @@ class StrefarzRenderer3D {
 
     this._updateAsh(0, 0, t);
     this._present();
+  }
+
+
+  _makeBrokenBlock(variant) {
+    const geo = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3);
+    const pos = geo.attributes.position;
+    const rnd = (i, s) => {
+      const x = Math.sin(i * 12.9898 + variant * 78.233 + s * 37.719) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const top = y > 0.45;
+      const edge = Math.abs(x) > 0.45 || Math.abs(z) > 0.45;
+      if (top) {
+        y -= rnd(i, 1) * 0.28;
+        x += (rnd(i, 2) - 0.5) * 0.16;
+        z += (rnd(i, 3) - 0.5) * 0.16;
+      } else if (edge && y > -0.2) {
+        x += (rnd(i, 4) - 0.5) * 0.08;
+        z += (rnd(i, 5) - 0.5) * 0.08;
+      }
+      // chip one corner
+      if (variant === 1 && x > 0.2 && z > 0.2 && y > 0.1) { x -= 0.12; z -= 0.1; y -= 0.08; }
+      if (variant === 2 && x < -0.15 && y > 0.2) { y -= 0.16; x += 0.06; }
+      pos.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // ==================== RUINS (walls) ====================
+  _hash2(x, y, salt = 0) {
+    let h = (x * 374761393 + y * 668265263 + salt * 1442695041) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  _buildRuins(map, wallCoords, pillarCoords, W, H) {
+    const g = map.grid;
+    const isFloor = (x, y) => x >= 0 && y >= 0 && x < W && y < H && g[y][x] !== 0;
+    const zone = map.zoneIdx % 3;
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    // Height class per wall tile:
+    //  - camera-facing (walkable floor directly to the north, i.e. the wall is on the south side of a room) -> low rubble
+    //  - north walls (floor to the south) -> tall broken masonry
+    //  - side walls -> medium
+    const tiles = [];
+    for (const [x, y] of wallCoords) {
+      const floorN = isFloor(x, y - 1) || isFloor(x - 1, y - 1) || isFloor(x + 1, y - 1);
+      const floorS = isFloor(x, y + 1) || isFloor(x - 1, y + 1) || isFloor(x + 1, y + 1);
+      let cls;
+      if (floorN) cls = 'low';
+      else if (floorS) cls = 'tall';
+      else cls = 'mid';
+      tiles.push({ x, y, cls });
+    }
+
+    // Dark fill for the interior of wall masses (tiles not adjacent to floor) so gaps between rubble read as shadow, not void
+    const massPos = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (g[y][x] !== 0) continue;
+        let near = false;
+        for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (isFloor(x + dx, y + dy)) { near = true; break; }
+        if (!near) massPos.push([x, y]);
+      }
+    }
+    if (massPos.length) {
+      const massGeo = new THREE.BoxGeometry(TILE_M * 1.02, 1.0, TILE_M * 1.02);
+      const massMat = new THREE.MeshStandardMaterial({ color: zone === 1 ? 0x0d1413 : 0x12110e, roughness: 1.0 });
+      const mass = new THREE.InstancedMesh(massGeo, massMat, massPos.length);
+      mass.receiveShadow = true;
+      massPos.forEach(([x, y], i) => {
+        dummy.position.set((x + 0.5) * TILE_M, 0.42, (y + 0.5) * TILE_M);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        mass.setMatrixAt(i, dummy.matrix);
+      });
+      this.worldGroup.add(mass);
+    }
+
+    const blockGeos = [0, 1, 2].map(v => this._makeBrokenBlock(v));
+    const ruinMat = createRuinMaterial(zone);
+    // Broken masonry: contiguous wall runs become irregular ruined wall segments (real brick / plaster
+    // textures) with collapsed gaps, jagged tops, tilted slabs and rubble. Camera-side runs stay low.
+    const tileMap = new Map();
+    for (const t of tiles) tileMap.set(t.x + ',' + t.y, t);
+    const blocks = [];
+    const visited = new Set();
+    const runs = [];
+    // horizontal runs first (along x), then remaining vertical runs (along z)
+    for (const t of tiles) {
+      const k = t.x + ',' + t.y;
+      if (visited.has(k)) continue;
+      if (tileMap.has((t.x - 1) + ',' + t.y)) continue;
+      const run = [];
+      let x = t.x;
+      while (tileMap.has(x + ',' + t.y) && !visited.has(x + ',' + t.y)) {
+        const tt = tileMap.get(x + ',' + t.y);
+        run.push(tt); visited.add(x + ',' + t.y); x++;
+      }
+      runs.push({ dir: 'x', cells: run });
+    }
+    for (const t of tiles) {
+      const k = t.x + ',' + t.y;
+      if (visited.has(k)) continue;
+      if (tileMap.has(t.x + ',' + (t.y - 1)) && !visited.has(t.x + ',' + (t.y - 1))) continue;
+      const run = [];
+      let y = t.y;
+      while (tileMap.has(t.x + ',' + y) && !visited.has(t.x + ',' + y)) {
+        run.push(tileMap.get(t.x + ',' + y)); visited.add(t.x + ',' + y); y++;
+      }
+      runs.push({ dir: 'z', cells: run });
+    }
+    const heightFor = (cls, r) => cls === 'low' ? 0.42 + r * 0.38 : cls === 'tall' ? 1.85 + r * 1.35 : 1.05 + r * 0.95;
+    for (const run of runs) {
+      const n = run.cells.length;
+      let i = 0;
+      while (i < n) {
+        const c0 = run.cells[i];
+        const segLen = Math.min(n - i, 1 + Math.floor(this._hash2(c0.x, c0.y, 41) * 2)); // 1–2 tiles
+        const cells = run.cells.slice(i, i + segLen);
+        i += segLen;
+        const r1 = this._hash2(c0.x, c0.y, 42), r2 = this._hash2(c0.x, c0.y, 43), r3 = this._hash2(c0.x, c0.y, 44);
+        const counts = { low: 0, tall: 0, mid: 0 };
+        cells.forEach(c => counts[c.cls]++);
+        const cls = counts.low >= counts.tall && counts.low >= counts.mid ? 'low' : (counts.tall >= counts.mid ? 'tall' : 'mid');
+        const collapsed = cls !== 'low' && r3 > 0.82;
+        let cx = 0, cz = 0;
+        cells.forEach(c => { cx += (c.x + 0.5) * TILE_M; cz += (c.y + 0.5) * TILE_M; });
+        cx /= cells.length; cz /= cells.length;
+        const len = cells.length * TILE_M * (0.92 + r1 * 0.12);
+        const thick = TILE_M * (cls === 'low' ? 0.55 + r2 * 0.16 : 0.68 + r2 * 0.18);
+        const hgt = collapsed ? 0.32 + r1 * 0.28 : heightFor(cls, r1);
+        blocks.push({
+          x: cx + (run.dir === 'z' ? (r2 - 0.5) * 0.22 : 0),
+          z: cz + (run.dir === 'x' ? (r3 - 0.5) * 0.22 : 0),
+          sx: run.dir === 'x' ? len : thick,
+          sz: run.dir === 'x' ? thick : len,
+          h: hgt, y: -0.08,
+          ry: (r2 - 0.5) * 0.08,
+          rz: run.dir === 'x' ? (r3 - 0.5) * 0.07 : 0,
+          rx: run.dir === 'z' ? (r3 - 0.5) * 0.07 : 0,
+          shade: 0.7 + r2 * 0.28,
+          variant: Math.floor(r1 * 3)
+        });
+        if (!collapsed && r2 > 0.28) {
+          const topH = cls === 'low' ? 0.16 + r3 * 0.12 : 0.28 + r3 * 0.55;
+          const topLen = len * (0.28 + r1 * 0.34);
+          const off = (r3 - 0.5) * (len - topLen);
+          blocks.push({
+            x: cx + (run.dir === 'x' ? off : 0),
+            z: cz + (run.dir === 'z' ? off : 0),
+            sx: run.dir === 'x' ? topLen : thick * 0.72,
+            sz: run.dir === 'x' ? thick * 0.72 : topLen,
+            h: topH, y: hgt - 0.12,
+            ry: (r1 - 0.5) * 0.4,
+            rz: (r2 - 0.5) * 0.22,
+            shade: 0.62 + r1 * 0.26,
+            variant: Math.floor(r2 * 3)
+          });
+        }
+      }
+    }
+    if (blocks.length) {
+      const groups = blockGeos.map(() => []);
+      for (const b of blocks) groups[(b.variant || 0) % groups.length].push(b);
+      groups.forEach((list, gi) => {
+        if (!list.length) return;
+        const bm = new THREE.InstancedMesh(blockGeos[gi], ruinMat, list.length);
+        bm.castShadow = true;
+        bm.receiveShadow = true;
+        list.forEach((b, i) => {
+          dummy.position.set(b.x, b.y + b.h / 2, b.z);
+          dummy.rotation.set(b.rx || 0, b.ry, b.rz || 0);
+          dummy.scale.set(b.sx, b.h, b.sz);
+          dummy.updateMatrix();
+          bm.setMatrixAt(i, dummy.matrix);
+          color.setScalar(b.shade);
+          bm.setColorAt(i, color);
+        });
+        bm.instanceMatrix.needsUpdate = true;
+        if (bm.instanceColor) bm.instanceColor.needsUpdate = true;
+        this.worldGroup.add(bm);
+      });
+    }
+
+    // Scanned rocks & rubble (Poly Haven CC0) piled along the ruin edges
+    const rocks = assets3D.getRockPrototypes();
+    if (rocks.length) {
+      const perProto = rocks.map(() => []);
+      const addRock = (pi, x, z, y, sx, sy, sz, ry, shade) => perProto[pi % rocks.length].push({ x, y, z, sx, sy, sz, ry, shade });
+      for (const t of tiles) {
+        const r1 = this._hash2(t.x, t.y, 11), r2 = this._hash2(t.x, t.y, 12), r3 = this._hash2(t.x, t.y, 13);
+        const wx = (t.x + 0.5) * TILE_M, wz = (t.y + 0.5) * TILE_M;
+        const n = (t.cls === 'low' ? 1 : 1) + (r2 > 0.6 ? 1 : 0);
+        for (let k = 0; k < n; k++) {
+          const a = this._hash2(t.x * 3 + k, t.y * 5 - k, 21), b = this._hash2(t.x - k, t.y + k * 7, 22), c = this._hash2(t.x + k, t.y - k, 23);
+          const pi = Math.floor(a * rocks.length);
+          const size = t.cls === 'low' ? 1.5 + b * 0.9 : 2.0 + b * 1.4;
+          const relH = rocks[pi % rocks.length].relH || 0.6;
+          let sy = size * (0.8 + c * 0.4);
+          // keep camera-side rubble low
+          if (t.cls === 'low') sy = Math.min(sy, 0.95 / Math.max(0.2, relH));
+          // push rocks toward the floor side so they read as collapsed edges
+          let ox = (b - 0.5) * 1.4, oz = (c - 0.5) * 1.4;
+          if (t.cls === 'low') oz += 0.45;
+          if (t.cls === 'tall') oz -= 0.35;
+          addRock(pi, wx + ox, wz + oz, -0.12, size, sy, size * (0.85 + a * 0.3), a * 6.28, 0.7 + c * 0.35);
+        }
+        // rubble spill onto the floor edge on the camera side is avoided to keep readability; spill on north side ok
+      }
+      // pillars become broken rock/masonry stumps
+      for (const [x, y] of pillarCoords) {
+        const r1 = this._hash2(x, y, 31);
+        addRock(Math.floor(r1 * rocks.length), (x + 0.5) * TILE_M, (y + 0.5) * TILE_M, -0.1, 1.9, 2.4 + r1 * 0.8, 1.9, r1 * 6.28, 0.85);
+      }
+      rocks.forEach((proto, pi) => {
+        const list = perProto[pi];
+        if (!list.length) return;
+        const im = new THREE.InstancedMesh(proto.geometry, proto.material, list.length);
+        im.castShadow = true;
+        im.receiveShadow = true;
+        list.forEach((r, i) => {
+          dummy.position.set(r.x, r.y, r.z);
+          dummy.rotation.set(0, r.ry, 0);
+          dummy.scale.set(r.sx, r.sy, r.sz);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          color.setScalar(r.shade);
+          im.setColorAt(i, color);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        this.worldGroup.add(im);
+      });
+    } else {
+      // fallback pillars if rocks are unavailable
+      if (pillarCoords.length) {
+        const pilGeo = new THREE.BoxGeometry(1.2, 2.6, 1.2);
+        const pil = new THREE.InstancedMesh(pilGeo, ruinMat, pillarCoords.length);
+        pillarCoords.forEach(([x, y], i) => {
+          dummy.position.set((x + 0.5) * TILE_M, 1.3, (y + 0.5) * TILE_M);
+          dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+          pil.setMatrixAt(i, dummy.matrix);
+        });
+        this.worldGroup.add(pil);
+      }
+    }
   }
 
   // ==================== BUILD 104×104 3D LEVEL ====================
@@ -488,122 +956,87 @@ class StrefarzRenderer3D {
 
     const dummy = new THREE.Object3D();
 
-    // 1. Instanced 512×512 PBR Wet/Dry Floor Slabs (Albedo + Normal + Roughness)
-    const floorGeo = new THREE.BoxGeometry(TILE_M, 0.2, TILE_M);
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: tex.floorMap,
-      normalMap: tex.floorNormal,
-      normalScale: new THREE.Vector2(1.2, 1.2),
-      roughnessMap: tex.floorRough,
-      roughness: 0.92,
-      metalness: 0.16,
-      envMapIntensity: 1.4
-    });
-    const floorInst = new THREE.InstancedMesh(floorGeo, floorMat, floorCoords.length);
-    floorInst.receiveShadow = true;
-    for (let i = 0; i < floorCoords.length; i++) {
-      const [tx, ty] = floorCoords[i];
-      dummy.position.set((tx + 0.5) * TILE_M, -0.1, (ty + 0.5) * TILE_M);
-      dummy.rotation.set(0, ((tx * 7 + ty * 13) % 4) * (Math.PI / 2), 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      floorInst.setMatrixAt(i, dummy.matrix);
-    }
-    floorInst.instanceMatrix.needsUpdate = true;
-    this.worldGroup.add(floorInst);
+    // 1. Seamless natural terrain (real CC0 PBR textures blended by large noise patches, no tile grid)
+    const worldW = W * TILE_M;
+    const worldH = H * TILE_M;
+    // dark ground far beyond the map so the void outside the ruins is never a pale backdrop
+    const outer = new THREE.Mesh(
+      new THREE.PlaneGeometry(worldW + 260, worldH + 260),
+      new THREE.MeshStandardMaterial({ color: 0x070907, roughness: 1.0, metalness: 0.0 })
+    );
+    outer.rotation.x = -Math.PI / 2;
+    outer.position.set(worldW * 0.5, -0.08, worldH * 0.5);
+    outer.receiveShadow = true;
+    this.worldGroup.add(outer);
 
-    // 2. Instanced 512×512 PBR Concrete Walls + Beveled Steel Parapet Cap
-    const wallH = 2.75;
-    const wallGeo = new THREE.BoxGeometry(TILE_M, wallH, TILE_M);
-    const wallMat = new THREE.MeshStandardMaterial({
-      map: tex.wallMap,
-      normalMap: tex.wallNormal,
-      normalScale: new THREE.Vector2(1.25, 1.25),
-      roughness: 0.80,
-      metalness: 0.20,
-      envMapIntensity: 1.25
-    });
-    const wallInst = new THREE.InstancedMesh(wallGeo, wallMat, wallCoords.length);
-    wallInst.castShadow = true;
-    wallInst.receiveShadow = true;
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldH), createTerrainMaterial(map.zoneIdx));
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.set(worldW * 0.5, 0.0, worldH * 0.5);
+    floorMesh.receiveShadow = true;
+    this.worldGroup.add(floorMesh);
 
-    const capGeo = new THREE.BoxGeometry(TILE_M + 0.14, 0.24, TILE_M + 0.14);
-    const capMat = new THREE.MeshStandardMaterial({ color: tex.pal.wallTop, roughness: 0.45, metalness: 0.55, envMapIntensity: 1.4 });
-    const capInst = new THREE.InstancedMesh(capGeo, capMat, wallCoords.length);
-    capInst.receiveShadow = true;
+    // 2. Irregular ruins instead of brick boxes: broken masonry blocks + real scanned rocks, instanced.
+    this._buildRuins(map, wallCoords, pillarCoords, W, H);
 
-    for (let i = 0; i < wallCoords.length; i++) {
+    // 3. Dead trees standing on the ground inside the ruin mass (never floating, never in passages)
+    const isFloor = (x, y) => x >= 0 && y >= 0 && x < W && y < H && map.grid[y][x] !== 0;
+    const clearOfFloor = (x, y, r) => {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (isFloor(x + dx, y + dy)) return false;
+      return true;
+    };
+    let treeCount = 0;
+    for (let i = 0; i < wallCoords.length && treeCount < 70; i++) {
       const [tx, ty] = wallCoords[i];
-      dummy.position.set((tx + 0.5) * TILE_M, wallH / 2, (ty + 0.5) * TILE_M);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      wallInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set((tx + 0.5) * TILE_M, wallH + 0.11, (ty + 0.5) * TILE_M);
-      dummy.updateMatrix();
-      capInst.setMatrixAt(i, dummy.matrix);
-    }
-    wallInst.instanceMatrix.needsUpdate = true;
-    capInst.instanceMatrix.needsUpdate = true;
-    this.worldGroup.add(wallInst);
-    this.worldGroup.add(capInst);
-
-    // 3. Instanced Reinforced Concrete Pillars + Steel Base Plinths
-    if (pillarCoords.length > 0) {
-      const pilGeo = new THREE.BoxGeometry(1.06, 3.2, 1.06);
-      const pilInst = new THREE.InstancedMesh(pilGeo, wallMat, pillarCoords.length);
-      pilInst.castShadow = true;
-      pilInst.receiveShadow = true;
-
-      const baseGeo = new THREE.BoxGeometry(1.28, 0.32, 1.28);
-      const baseInst = new THREE.InstancedMesh(baseGeo, capMat, pillarCoords.length);
-      baseInst.receiveShadow = true;
-
-      for (let i = 0; i < pillarCoords.length; i++) {
-        const [tx, ty] = pillarCoords[i];
-        dummy.position.set((tx + 0.5) * TILE_M, 1.6, (ty + 0.5) * TILE_M);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        pilInst.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set((tx + 0.5) * TILE_M, 0.16, (ty + 0.5) * TILE_M);
-        dummy.updateMatrix();
-        baseInst.setMatrixAt(i, dummy.matrix);
-      }
-      pilInst.instanceMatrix.needsUpdate = true;
-      baseInst.instanceMatrix.needsUpdate = true;
-      this.worldGroup.add(pilInst);
-      this.worldGroup.add(baseInst);
+      const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
+      if (h % 17 !== 0) continue;
+      // keep trees at least one tile away from walkable floor so they don't hang over corridors
+      if (!clearOfFloor(tx, ty, 1)) continue;
+      const tk = (assets3D.isLoaded('prop_tree2') && (h % 2 === 1)) ? 'prop_tree2' : 'prop_tree1';
+      if (!assets3D.isLoaded(tk)) continue;
+      const tr = assets3D.instantiate(tk, { scaleMult: 0.8 + (h % 4) * 0.12 });
+      tr.position.set((tx + 0.5) * TILE_M, 0, (ty + 0.5) * TILE_M);
+      tr.rotation.y = (h % 360) * (Math.PI / 180);
+      this.worldGroup.add(tr);
+      treeCount++;
     }
 
     // 4. Static Environmental Props
     for (const pr of map.props) {
       const wx = pr.x * S, wz = pr.y * S;
       if (pr.kind === 'wreck') {
-        const m = createPropModel('wreck', this.hazardTex, this.glowTex);
+        const m = this._makePropMesh('wreck');
         m.position.set(wx, 0, wz);
         m.rotation.y = pr.rot || 0;
         this.worldGroup.add(m);
       } else if (pr.kind === 'lamp') {
-        const m = createPropModel('lamp', this.hazardTex, this.glowTex);
+        const m = this._makePropMesh('lamp');
         m.position.set(wx, 0, wz);
         m.rotation.y = (pr.seed || 0) * 1.3;
         this.worldGroup.add(m);
         this.lampMeshes.push({ mesh: m, wx, wz, seed: pr.seed || 0 });
       } else if (pr.kind === 'puddle') {
         const rad = (pr.r || 22) * S;
-        const pCol = map.zoneIdx === 1 ? 0x84cc16 : map.zoneIdx === 2 ? 0x38bdf8 : 0x65a30d;
+        // dark, wet, irregular puddle (no neon disc)
+        const pCol = map.zoneIdx === 1 ? 0x1d2a22 : map.zoneIdx === 2 ? 0x1b2226 : 0x1e221a;
+        const seg = 26;
+        const shape = new THREE.Shape();
+        const seed = Math.floor(pr.x * 7 + pr.y * 13);
+        for (let k = 0; k <= seg; k++) {
+          const a = (k % seg) / seg * Math.PI * 2;
+          const rr = rad * (0.78 + 0.22 * Math.sin(a * 3 + seed) * Math.cos(a * 2 - seed * 0.7) + 0.08 * Math.sin(a * 5 + seed));
+          const px2 = Math.cos(a) * rr, py2 = Math.sin(a) * rr * 0.8;
+          if (k === 0) shape.moveTo(px2, py2); else shape.lineTo(px2, py2);
+        }
         const pMesh = new THREE.Mesh(
-          new THREE.CircleGeometry(rad, 18),
+          new THREE.ShapeGeometry(shape),
           new THREE.MeshStandardMaterial({
-            color: pCol, emissive: new THREE.Color(pCol), emissiveIntensity: 1.15,
-            roughness: 0.08, metalness: 0.65, transparent: true, opacity: 0.62
+            color: pCol, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.78,
+            envMapIntensity: 2.2, depthWrite: false
           })
         );
         pMesh.rotation.x = -Math.PI / 2;
-        pMesh.position.set(wx, 0.025, wz);
+        pMesh.position.set(wx, 0.02, wz);
+        pMesh.renderOrder = 1;
         this.worldGroup.add(pMesh);
       } else if (pr.kind === 'debris') {
         const dg = new THREE.Group();
@@ -623,7 +1056,7 @@ class StrefarzRenderer3D {
 
     // 5. Campfire Shrines
     for (const sh of map.shrines) {
-      const m = createPropModel('campfire', this.hazardTex, this.glowTex);
+      const m = this._makePropMesh('campfire');
       m.position.set(sh.x * S, 0, sh.y * S);
       this.worldGroup.add(m);
       this.shrineMeshes.push({ mesh: m, shrine: sh, wx: sh.x * S, wz: sh.y * S });
@@ -631,7 +1064,7 @@ class StrefarzRenderer3D {
 
     // 6. Secret Stash Chests
     for (const ch of map.chests) {
-      const m = createPropModel('chest', this.hazardTex, this.glowTex);
+      const m = this._makePropMesh('chest');
       m.position.set(ch.x * S, 0, ch.y * S);
       this.worldGroup.add(m);
       this.chestMeshes.set(ch, m);
@@ -639,7 +1072,7 @@ class StrefarzRenderer3D {
 
     // 7. Destructible Barrels
     for (const bar of map.barrels) {
-      const m = createPropModel(bar.explosive ? 'barrel_explosive' : 'barrel', this.hazardTex, this.glowTex);
+      const m = this._makePropMesh(bar.explosive ? 'barrel_explosive' : 'barrel');
       m.position.set(bar.x * S, 0, bar.y * S);
       this.worldGroup.add(m);
       this.barrelMeshes.set(bar, m);
@@ -670,8 +1103,9 @@ class StrefarzRenderer3D {
     while (this.worldGroup.children.length > 0) {
       const ch = this.worldGroup.children[0];
       this.worldGroup.remove(ch);
-      if (ch !== this.vfxGroup) {
+      if (ch !== this.vfxGroup && !ch.userData?.isGLB) {
         ch.traverse(obj => {
+          if (obj.userData?.isGLB) return;
           if (obj.geometry && obj.geometry !== this.projGeo && obj.geometry !== this.partGeo && obj.geometry !== this.ringGeo) {
             obj.geometry.dispose?.();
           }
@@ -693,8 +1127,12 @@ class StrefarzRenderer3D {
 
   // ==================== MAIN GAMEPLAY 3D FRAME ====================
   renderGame(state, map, gameTime, screenShake) {
-    if (this.currentMapRef !== map) {
+    // Rebuild only when the map changes or when the set of loaded dressing assets changes
+    // (so the level is re-dressed once everything needed has arrived, never half-way repeatedly).
+    const dressKey = LEVEL_ASSET_KEYS.map(k => assets3D.isSettled(k) ? (assets3D.isLoaded(k) ? '1' : 'x') : '0').join('') + (terrainTexturesReady() ? 't' : '-');
+    if (this.currentMapRef !== map || this.levelDressKey !== dressKey) {
       this.buildLevel(map);
+      this.levelDressKey = dressKey;
     }
     this.titleGroup.visible = false;
     this.worldGroup.visible = true;
@@ -706,11 +1144,12 @@ class StrefarzRenderer3D {
     const px = p.x * S;
     const pz = p.y * S;
 
-    // 1. Sync Hero 3D Model + Per-Skill Cast Animation!
-    if (!this.heroMesh || this.heroClassId !== p.classId) {
+    // 1. Sync Hero 3D Model (Real .glb Skeletal Rig + Per-Skill Cast Animation!)
+    const wantHeroGLB = assets3D.isLoaded(`hero_${p.classId}`) && assets3D.hasHeroAnims();
+    if (!this.heroMesh || this.heroClassId !== p.classId || (wantHeroGLB && !this.heroMesh.userData.isGLB)) {
       if (this.heroMesh) this.worldGroup.remove(this.heroMesh);
       this.heroClassId = p.classId;
-      this.heroMesh = attachHeroShield(createHeroModel(p.classId));
+      this.heroMesh = this._makeHeroMesh(p.classId);
       this.worldGroup.add(this.heroMesh);
     }
     this.heroMesh.position.set(px, 0, pz);
@@ -720,8 +1159,10 @@ class StrefarzRenderer3D {
     this.prevPlayerPos.y = p.y;
     if (this.atkPulse > 0) this.atkPulse = Math.max(0, this.atkPulse - 0.14);
 
-    if (!applyHeroSkillAnimation(this.heroMesh, dt)) {
-      animateChar(this.heroMesh, gameTime, moving, 0, this.atkPulse);
+    if (this.heroMesh.userData.isGLB) {
+      animateChar(this.heroMesh, gameTime, moving, 0, this.atkPulse, dt);
+    } else if (!applyHeroSkillAnimation(this.heroMesh, dt)) {
+      animateChar(this.heroMesh, gameTime, moving, 0, this.atkPulse, dt);
     }
     if (this.heroMesh.userData.shieldMesh) {
       this.heroMesh.userData.shieldMesh.visible = p.shield > 0;
@@ -742,9 +1183,21 @@ class StrefarzRenderer3D {
 
     this.dirLight.position.set(px + 11, 22, pz + 9);
     this.dirLight.target.position.set(px, 0, pz);
-    this.heroLight.color.setHex(0xffe8c8);
-    this.heroLight.intensity = 8.0;
-    this.heroLight.position.set(px, 3.0, pz);
+    this.heroLight.color.setHex(0xffe2c0);
+    this.heroLight.intensity = 11.0;
+    this.heroLight.position.set(px, 3.4, pz + 1.2);
+    // attach rifle if it finished loading after the hero was created
+    if (this.heroMesh.userData.isGLB && !this.heroMesh.userData.weaponChecked && assets3D.isSettled('prop_rifle')) {
+      this.heroMesh.userData.weaponChecked = true;
+      let hasGun = false;
+      this.heroMesh.traverse(o => { if (o.userData && o.userData.isRifle) hasGun = true; });
+      if (!hasGun && assets3D.isLoaded('prop_rifle')) {
+        const rebuilt = this._makeHeroMesh(p.classId);
+        this.worldGroup.remove(this.heroMesh);
+        this.heroMesh = rebuilt;
+        this.worldGroup.add(rebuilt);
+      }
+    }
 
     // 3. Sync Enemies
     for (const e of map.enemies) {
@@ -756,15 +1209,17 @@ class StrefarzRenderer3D {
         continue;
       }
       let mesh = this.enemyMeshes.get(e.id);
-      if (!mesh) {
-        mesh = attachEnemyDecor(createEnemyModel(e.kind, e.isSideBoss, e.isBoss), e);
+      const wantEnGLB = assets3D.isLoaded(enemyToGLBKey(e.kind, e.isSideBoss, e.isBoss));
+      if (!mesh || (wantEnGLB && !mesh.userData.isGLB)) {
+        if (mesh) this.worldGroup.remove(mesh);
+        mesh = this._makeEnemyMesh(e);
         this.worldGroup.add(mesh);
         this.enemyMeshes.set(e.id, mesh);
       }
       mesh.visible = true;
       mesh.position.set(ex, 0, ez);
       mesh.rotation.y = Math.PI / 2 - e.angle;
-      animateChar(mesh, gameTime, e.aggro && e.stunTimer <= 0, e.hitFlash, 0);
+      animateChar(mesh, gameTime, e.aggro && e.stunTimer <= 0, e.hitFlash, 0, dt);
 
       const ud = mesh.userData;
       if (ud.targetRing) {
@@ -794,7 +1249,18 @@ class StrefarzRenderer3D {
       }
     }
     for (const [ch, mesh] of this.chestMeshes.entries()) {
-      if (mesh.userData.lid) mesh.userData.lid.rotation.x = ch.opened ? -1.85 : 0;
+      if (mesh.userData.lid) {
+        const target = ch.opened ? -1.9 : 0;
+        mesh.userData.lid.rotation.x += (target - mesh.userData.lid.rotation.x) * 0.2;
+      }
+      // late-loaded chest model replaces fallback
+      if (!mesh.userData.isGLB && assets3D.isLoaded('prop_chest')) {
+        const nm = this._makePropMesh('chest');
+        nm.position.copy(mesh.position);
+        this.worldGroup.remove(mesh);
+        this.worldGroup.add(nm);
+        this.chestMeshes.set(ch, nm);
+      }
     }
     for (const sObj of this.shrineMeshes) {
       const ud = sObj.mesh.userData;
