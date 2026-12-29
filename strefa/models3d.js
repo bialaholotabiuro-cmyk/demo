@@ -1,5 +1,5 @@
 // STREFARZ 3D v0.5 (Next-Gen 2026) — Sculpted PBR 3D Models & Per-Skill Hero Cast Animations
-import * as THREE from './lib/three.module.min.js?v=0.6.1';
+import * as THREE from './lib/three.module.min.js?v=0.6.2';
 
 function mat(color, roughness = 0.48, metalness = 0.25, emissive = 0x000000, emissiveIntensity = 0) {
   return new THREE.MeshStandardMaterial({

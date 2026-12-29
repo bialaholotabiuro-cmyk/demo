@@ -1,7 +1,8 @@
 // STREFARZ 3D (Alpha v0.6) — Real .glb Asset Manager & Skeletal AnimationMixer Controller
-import * as THREE from './lib/three.module.min.js?v=0.6.1';
-import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.1';
-import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.1';
+import * as THREE from './lib/three.module.min.js?v=0.6.2';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.2';
+import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.2';
+import { retargetClips } from './retarget3d.js?v=0.6.2';
 
 const MODEL_BASE = './assets/models/';
 
@@ -134,7 +135,7 @@ class GLBAssetManager {
             try {
               const entry = this._prepare(key, spec, gltf);
               this.cache.set(key, entry);
-              if (key === 'hero_anims') this.heroClips = entry.animations;
+              if (key === 'hero_anims') { this.heroClips = entry.animations; this.donorScene = entry.scene; }
               if (this.onAssetReady) this.onAssetReady(key);
               resolve(entry);
             } catch (e) {
@@ -235,12 +236,18 @@ class GLBAssetManager {
   // Load everything needed up front, in parallel (bounded concurrency), heroes first.
   preloadPriority(initialClassId = 'szturmowiec') {
     const heroKey = `hero_${initialClassId}`;
-    const order = ['hero_anims', heroKey, ...LEVEL_ASSET_KEYS,
+    const order = ['hero_anims', heroKey, 'prop_rifle', ...LEVEL_ASSET_KEYS, ...Object.keys(MODEL_SPECS),
       ...Object.keys(MODEL_SPECS).filter(k => k.startsWith('hero_'))];
     const seen = new Set();
     const all = [];
     for (const k of order) if (!seen.has(k)) { seen.add(k); all.push(this.load(k)); }
     return Promise.all(all);
+  }
+
+  loadProgress() {
+    let settled = 0, total = 0;
+    for (const k of this.pending.keys()) { total++; if (this.isSettled(k)) settled++; }
+    return total ? settled / total : 1;
   }
 
   // Collect individual rock geometries (world-baked, centred on XZ, base at y=0, unit footprint)
@@ -336,6 +343,13 @@ class GLBAssetManager {
     }
 
     let clips = (isHero || entry.spec.humanoid) ? this.heroClips : entry.animations;
+    if ((isHero || entry.spec.humanoid) && this.donorScene && clips.length) {
+      if (!entry.retargeted) {
+        try { entry.retargeted = retargetClips(this.donorScene, entry.scene, this.heroClips); }
+        catch (e) { console.warn('[assets3d] retarget failed', key, e); entry.retargeted = this.heroClips; }
+      }
+      clips = entry.retargeted;
+    }
     if (clips && clips.length > 0 && isSkinned) {
       clips = filterClipsFor(cloned, clips);
       const mixer = new THREE.AnimationMixer(cloned);
@@ -353,43 +367,127 @@ class GLBAssetManager {
       if (attackClip) actions.attack = mixer.clipAction(attackClip);
       if (skillClip) actions.skill = mixer.clipAction(skillClip);
       if (hitClip) actions.hit = mixer.clipAction(hitClip);
+      const deathClip = findClip(clips, ['Death', 'Die']);
+      if (deathClip) actions.death = mixer.clipAction(deathClip);
 
-      if (actions.idle) {
+      // Upper/lower body split: legs keep running while a shot or strike plays on the upper body.
+      const LOWER = /^(Root|Hips|UpperLeg|LowerLeg|Foot)/;
+      const part = (clip, lower) => new THREE.AnimationClip(clip.name + (lower ? '#L' : '#U'), clip.duration,
+        clip.tracks.filter(t => LOWER.test(t.name.split('.')[0]) === lower));
+      const layered = !!(idleClip && runClip && idleClip.tracks.some(t => LOWER.test(t.name.split('.')[0]))
+        && idleClip.tracks.some(t => !LOWER.test(t.name.split('.')[0])));
+      const L = {}, U = {};
+      if (layered) {
+        for (const k of ['idle', 'run']) {
+          const c = actions[k].getClip();
+          L[k] = mixer.clipAction(part(c, true));
+          U[k] = mixer.clipAction(part(c, false));
+          L[k].play(); U[k].play();
+        }
+        L.idle.time = U.idle.time = Math.random() * (idleClip.duration || 1);
+        L.run.setEffectiveWeight(0); U.run.setEffectiveWeight(0);
+      } else if (actions.idle) {
         actions.idle.play();
         actions.idle.time = Math.random() * (idleClip.duration || 1);
       }
 
       wrapper.userData.mixer = mixer;
       wrapper.userData.actions = actions;
+      wrapper.userData.layered = layered;
       wrapper.userData.activeAction = actions.idle || null;
       wrapper.userData.animState = 'idle';
       wrapper.userData.oneShotTimer = 0;
+      wrapper.userData.loco = 'idle';
       wrapper.userData.clipNames = Object.fromEntries(Object.entries(actions).map(([k, a]) => [k, a.getClip().name]));
 
+      const fadeLoco = (name) => {
+        const ud = wrapper.userData;
+        if (ud.loco === name) return;
+        const from = ud.loco;
+        ud.loco = name;
+        if (layered) {
+          for (const grp of [L, U]) {
+            if (grp === U && ud.upperShot) continue;
+            grp[name].enabled = true;
+            grp[name].setEffectiveWeight(1);
+            if (grp[from]) grp[name].crossFadeFrom(grp[from], 0.18, false);
+          else { grp[name].reset().play(); grp[name === 'idle' ? 'run' : 'idle'].stop(); }
+          }
+        }
+      };
+      wrapper.userData.setLoco = fadeLoco;
+
       wrapper.userData.playAnim = (name, oneShotDur = 0) => {
+        const ud = wrapper.userData;
+        if (layered) {
+          if (oneShotDur > 0) {
+            const src = actions[name] || actions.attack;
+            if (!src) return;
+            // Do not restart an upper-body shot that is still playing (rapid fire).
+            if (ud.upperShot && ud.upperShotName === name && ud.upperShot.time < ud.upperShot.getClip().duration * 0.8) return;
+            const clip = part(src.getClip(), false);
+            const next = mixer.clipAction(clip);
+            if (ud.upperShot && ud.upperShot !== next) ud.upperShot.fadeOut(0.08);
+            const base = U[ud.loco];
+            next.reset();
+            next.setLoop(THREE.LoopOnce, 1);
+            next.clampWhenFinished = false;
+            next.enabled = true;
+            next.setEffectiveTimeScale(Math.max(0.5, clip.duration / oneShotDur));
+            next.fadeIn(0.07).play();
+            base.fadeOut(0.07);
+            U[ud.loco === 'idle' ? 'run' : 'idle'].setEffectiveWeight(0);
+            ud.upperShot = next;
+            ud.upperShotName = name;
+            ud.upperShotT = oneShotDur;
+            ud.oneShotTimer = oneShotDur;
+            ud.animState = name;
+            return;
+          }
+          fadeLoco(actions[name] ? name : 'idle');
+          if (!ud.upperShot) ud.animState = ud.loco;
+          return;
+        }
         const next = actions[name] || actions.idle;
         if (!next) return;
         if (oneShotDur > 0) {
-          wrapper.userData.oneShotTimer = oneShotDur;
+          if (ud.activeAction === next && ud.oneShotTimer > 0 && next.time < next.getClip().duration * 0.8) return;
+          ud.oneShotTimer = oneShotDur;
           next.reset();
           next.setLoop(THREE.LoopOnce, 1);
           next.clampWhenFinished = false;
-          if (wrapper.userData.activeAction && wrapper.userData.activeAction !== next) {
-            wrapper.userData.activeAction.fadeOut(0.08);
-          }
+          if (ud.activeAction && ud.activeAction !== next) ud.activeAction.fadeOut(0.08);
           next.fadeIn(0.08).play();
-          wrapper.userData.activeAction = next;
-          wrapper.userData.animState = name;
+          ud.activeAction = next;
+          ud.animState = name;
           return;
         }
-        if (wrapper.userData.animState === name && wrapper.userData.oneShotTimer <= 0) return;
+        if (ud.animState === name && ud.oneShotTimer <= 0) return;
         next.setLoop(THREE.LoopRepeat, Infinity);
-        if (wrapper.userData.activeAction && wrapper.userData.activeAction !== next) {
-          wrapper.userData.activeAction.fadeOut(0.14);
-        }
+        if (ud.activeAction && ud.activeAction !== next) ud.activeAction.fadeOut(0.14);
         next.reset().fadeIn(0.14).play();
-        wrapper.userData.activeAction = next;
-        wrapper.userData.animState = name;
+        ud.activeAction = next;
+        ud.animState = name;
+      };
+
+      // Called every frame: ends upper-body shots and matches run tempo to speed.
+      wrapper.userData.tickAnim = (dt, speedRatio) => {
+        const ud = wrapper.userData;
+        if (layered && ud.upperShot) {
+          ud.upperShotT -= dt;
+          if (ud.upperShotT <= 0) {
+            ud.upperShot.fadeOut(0.12);
+            U[ud.loco].enabled = true;
+            U[ud.loco].fadeIn(0.12).play();
+            ud.upperShot = null;
+            ud.animState = ud.loco;
+          }
+        }
+        if (speedRatio) {
+          const ts = Math.max(0.75, Math.min(1.6, speedRatio));
+          if (layered) { L.run.timeScale = ts; if (!ud.upperShot) U.run.timeScale = ts; }
+          else if (actions.run) actions.run.timeScale = ts;
+        }
       };
     }
 
@@ -434,3 +532,5 @@ class GLBAssetManager {
 }
 
 export const assets3D = new GLBAssetManager();
+
+window.assets3D = assets3D;

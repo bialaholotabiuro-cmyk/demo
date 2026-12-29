@@ -1,5 +1,5 @@
 // STREFARZ 3D v0.5 (Next-Gen 2026) — 20 Unique 3D Skill Animations & Bloom VFX
-import * as THREE from './lib/three.module.min.js?v=0.6.1';
+import * as THREE from './lib/three.module.min.js?v=0.6.2';
 
 const S = 1 / 24;
 const wx = (x) => x * S;

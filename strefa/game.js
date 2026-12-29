@@ -1880,7 +1880,43 @@
     };
   });
   document.getElementById('diffSelect').onchange = e => { selectedDiffIdx = Number(e.target.value); };
-  document.getElementById('btnStartGame').onclick = () => newGame(selectedClassId, selectedMode, selectedDiffIdx);
+  document.getElementById('btnStartGame').onclick = async () => {
+    const btn = document.getElementById('btnStartGame');
+    if (btn.dataset.loading) return;
+    btn.dataset.loading = '1';
+    const label = btn.textContent;
+    btn.disabled = true;
+    let bar = document.getElementById('loadBar062');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'loadBar062';
+      bar.style.cssText = 'height:6px;margin:8px auto 0;width:min(320px,80%);background:#1f2937;border-radius:3px;overflow:hidden';
+      bar.innerHTML = '<div style="height:100%;width:0;background:#f59e0b;transition:width .2s"></div>';
+      btn.parentNode.insertBefore(bar, btn.nextSibling);
+    }
+    const fill = bar.firstChild;
+    const t0 = performance.now();
+    try {
+      const loading = window.assets3D.preloadPriority(selectedClassId);
+      while (window.assets3D.loadProgress() < 1 && performance.now() - t0 < 20000) {
+        btn.textContent = 'WCZYTYWANIE ' + Math.round(window.assets3D.loadProgress() * 100) + '%';
+        fill.style.width = Math.round(window.assets3D.loadProgress() * 90) + '%';
+        await new Promise(r => setTimeout(r, 100));
+      }
+      await Promise.race([loading, new Promise(r => setTimeout(r, 1500))]);
+      const R0 = window.Renderer3D;
+      if (R0 && R0.terrainReady && !R0.terrainReady()) await Promise.race([new Promise(r => R0.onTerrainReady(r)), new Promise(r => setTimeout(r, 4000))]);
+      btn.textContent = 'PRZYGOTOWYWANIE…';
+      fill.style.width = '100%';
+      await new Promise(r => requestAnimationFrame(r));
+    } catch (e) { console.warn('preload', e); }
+    btn.textContent = label;
+    btn.disabled = false;
+    delete btn.dataset.loading;
+    bar.remove();
+    newGame(selectedClassId, selectedMode, selectedDiffIdx);
+    if (window.Renderer3D && window.Renderer3D.precompile) window.Renderer3D.precompile();
+  };
 
   document.getElementById('btnContinue').onclick = () => {
     const sv = loadSavedGame();

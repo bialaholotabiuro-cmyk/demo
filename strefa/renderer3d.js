@@ -1,10 +1,10 @@
 // STREFARZ 3D (Alpha v0.6 — Real .glb Skeletal 3D & Diablo-Style Atmosphere) — Three.js WebGL PBR + UnrealBloomPass + 20 Unique Skill VFX
-import * as THREE from './lib/three.module.min.js?v=0.6.1';
-import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.1';
-import { RenderPass } from './lib/post/RenderPass.js?v=0.6.1';
-import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.1';
-import { OutputPass } from './lib/post/OutputPass.js?v=0.6.1';
-import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.1';
+import * as THREE from './lib/three.module.min.js?v=0.6.2';
+import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.2';
+import { RenderPass } from './lib/post/RenderPass.js?v=0.6.2';
+import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.2';
+import { OutputPass } from './lib/post/OutputPass.js?v=0.6.2';
+import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.2';
 import {
   createHeroModel,
   applyHeroSkillAnimation,
@@ -12,11 +12,11 @@ import {
   createPropModel,
   createAnomalyModel,
   createLootPillar
-} from './models3d.js?v=0.6.1';
-import { SkillVFXManager } from './vfx3d.js?v=0.6.1';
-import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.1';
-import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.1';
-import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.1';
+} from './models3d.js?v=0.6.2';
+import { SkillVFXManager } from './vfx3d.js?v=0.6.2';
+import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.2';
+import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.2';
+import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.2';
 
 function enemyToGLBKey(kind, isSideBoss, isBoss) {
   if (isBoss || kind === 'krab7' || kind === 'krab') return 'boss_krab7';
@@ -104,11 +104,11 @@ function animateChar(mesh, t, moving, hitFlash, atkPulse, dt = 0.016) {
   // Real skeletal GLB animation path (AnimationMixer)
   if (ud.isGLB) {
     if (ud.mixer) {
-      if (ud.oneShotTimer > 0) {
-        ud.oneShotTimer = Math.max(0, ud.oneShotTimer - dt);
-      } else if (ud.playAnim) {
+      if (ud.oneShotTimer > 0) ud.oneShotTimer = Math.max(0, ud.oneShotTimer - dt);
+      if (ud.playAnim && (ud.layered || ud.oneShotTimer <= 0)) {
         ud.playAnim(moving ? 'run' : 'idle');
       }
+      if (ud.tickAnim) ud.tickAnim(dt, moving ? (ud.speedRatio || 1) : 0);
       ud.mixer.update(dt);
     } else {
       // Fallback breathing if clips not yet attached
@@ -190,18 +190,59 @@ function animateChar(mesh, t, moving, hitFlash, atkPulse, dt = 0.016) {
   }
 }
 
+function smoothYaw(mesh, target, dt) {
+  let d = target - mesh.rotation.y;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  mesh.rotation.y += d * (1 - Math.exp(-16 * dt));
+}
+// Hysteresis on speed (px/s) so idle/run does not flicker.
+function moveState(ud, speed) {
+  if (ud._mv) { if (speed < 12) ud._mv = false; }
+  else if (speed > 30) ud._mv = true;
+  return !!ud._mv;
+}
+
+function resetPooledEnemy(mesh) {
+  const ud = mesh.userData;
+  ud.dying = undefined;
+  ud.oneShotTimer = 0;
+  ud.upperShot = null;
+  ud._px = undefined;
+  ud._atkPrev = undefined;
+  ud._hitPrev = false;
+  ud._mv = false;
+  ud._wasFlashing = false;
+  if (ud.mixer) {
+    ud.mixer.stopAllAction();
+    if (ud.layered) {
+      // locomotion actions are re-enabled by playAnim on the next frame
+      ud.loco = '';
+    }
+    const idle = ud.actions && ud.actions.idle;
+    if (idle && !ud.layered) { idle.reset().play(); ud.activeAction = idle; }
+    ud.animState = 'idle';
+  }
+  mesh.visible = true;
+  mesh.rotation.set(0, 0, 0);
+  if (ud.targetRing) ud.targetRing.material.opacity = 0;
+}
+
 class StrefarzRenderer3D {
   constructor() {
     this.canvas = document.getElementById('glCanvas');
+    this.isMobile = (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900) || /Android|iPhone|Mobile/i.test(navigator.userAgent);
+    this._pr = this.isMobile ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.75);
+    this._prMin = this.isMobile ? 0.85 : 1.0;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(this._pixelRatio());
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (this.isMobile) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; }
+    this.renderer.shadowMap.type = this.isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.22;
 
@@ -254,8 +295,8 @@ class StrefarzRenderer3D {
 
     this.dirLight = new THREE.DirectionalLight(0xffeed0, 2.55);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.width = 1024;
-    this.dirLight.shadow.mapSize.height = 1024;
+    this.dirLight.shadow.mapSize.width = this.isMobile ? 512 : 1024;
+    this.dirLight.shadow.mapSize.height = this.isMobile ? 512 : 1024;
     this.dirLight.shadow.camera.near = 2;
     this.dirLight.shadow.camera.far = 65;
     const d = 22;
@@ -276,7 +317,7 @@ class StrefarzRenderer3D {
     this.lightPool = [];
     for (let i = 0; i < 8; i++) {
       const pl = new THREE.PointLight(0xffffff, 0, 13, 1.5);
-      pl.visible = false;
+      pl.visible = true; // constant light count: toggling visible recompiles shaders
       this.scene.add(pl);
       this.lightPool.push(pl);
     }
@@ -369,12 +410,31 @@ class StrefarzRenderer3D {
     return this.envMaps[k];
   }
 
+  _pixelRatio() { return this._pr; }
+
+  // Lower internal resolution when frames are slow, raise it again when there is headroom.
+  _adaptResolution(dt) {
+    this._ftAvg = this._ftAvg ? this._ftAvg * 0.95 + dt * 0.05 : dt;
+    this._adaptT = (this._adaptT || 0) + dt;
+    if (this._adaptT < 1.5) return;
+    this._adaptT = 0;
+    const maxPr = this.isMobile ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.75);
+    let pr = this._pr;
+    if (this._ftAvg > 0.026) pr = Math.max(this._prMin, pr - 0.1);
+    else if (this._ftAvg < 0.0185) pr = Math.min(maxPr, pr + 0.05);
+    if (Math.abs(pr - this._pr) > 0.001) {
+      this._pr = pr;
+      this.renderer.setPixelRatio(pr);
+      if (this.composer) this.composer.setPixelRatio(pr);
+    }
+  }
+
   resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(this._pixelRatio());
     this.renderer.setSize(w, h);
     if (this.composer) this.composer.setSize(w, h);
     if (this.bloomPass) this.bloomPass.setSize(w, h);
@@ -443,8 +503,16 @@ class StrefarzRenderer3D {
     const key = enemyToGLBKey(e.kind, e.isSideBoss, e.isBoss);
     assets3D.load(key);
     if (enemyAssetsReady(key)) {
-      const mesh = assets3D.instantiate(key);
-      if (key === 'enemy_maruder') this._fitHeroWeapon(mesh);
+      if (!this._enemyPool) this._enemyPool = new Map();
+      const pool = this._enemyPool.get(key);
+      let mesh = pool && pool.length ? pool.pop() : null;
+      if (mesh) {
+        resetPooledEnemy(mesh);
+      } else {
+        mesh = assets3D.instantiate(key);
+        if (key === 'enemy_maruder') this._fitHeroWeapon(mesh);
+        mesh.userData.poolKey = key;
+      }
       return attachEnemyDecor(mesh, e);
     }
     return attachEnemyDecor(createEnemyModel(e.kind, e.isSideBoss, e.isBoss), e);
@@ -515,6 +583,10 @@ class StrefarzRenderer3D {
   }
 
   _present() {
+    if (this.isMobile) {
+      this._shadowTick = (this._shadowTick || 0) + 1;
+      this.renderer.shadowMap.needsUpdate = this._shadowTick % 2 === 0;
+    }
     if (this.useBloom && this.composer) {
       this.composer.render();
     } else {
@@ -651,7 +723,7 @@ class StrefarzRenderer3D {
     this.heroLight.intensity = 9.5 + Math.sin(t * 15) * 1.1;
     this.heroLight.position.set(1.5, 1.4, 0.9);
 
-    for (const pl of this.lightPool) pl.visible = false;
+    for (const pl of this.lightPool) pl.intensity = 0;
     this.lightPool[0].visible = true;
     this.lightPool[0].color.setHex(0xfde68a);
     this.lightPool[0].intensity = 3.2;
@@ -1208,6 +1280,7 @@ class StrefarzRenderer3D {
 
     const dt = Math.min(0.05, Math.max(0.001, gameTime - (this.lastTime || gameTime)));
     this.lastTime = gameTime;
+    this._adaptResolution(dt);
 
     const p = state.player;
     const px = p.x * S;
@@ -1222,10 +1295,12 @@ class StrefarzRenderer3D {
       this.worldGroup.add(this.heroMesh);
     }
     this.heroMesh.position.set(px, 0, pz);
-    this.heroMesh.rotation.y = Math.PI / 2 - p.angle;
-    const moving = Math.hypot(p.x - this.prevPlayerPos.x, p.y - this.prevPlayerPos.y) > 0.35;
+    smoothYaw(this.heroMesh, Math.PI / 2 - p.angle, dt);
+    const hSpeed = Math.hypot(p.x - this.prevPlayerPos.x, p.y - this.prevPlayerPos.y) / dt; // px/s, frame-rate independent
     this.prevPlayerPos.x = p.x;
     this.prevPlayerPos.y = p.y;
+    const moving = moveState(this.heroMesh.userData, hSpeed);
+    this.heroMesh.userData.speedRatio = hSpeed / 150;
     if (this.atkPulse > 0) this.atkPulse = Math.max(0, this.atkPulse - 0.14);
 
     if (this.heroMesh.userData.isGLB) {
@@ -1287,8 +1362,20 @@ class StrefarzRenderer3D {
       }
       mesh.visible = true;
       mesh.position.set(ex, 0, ez);
-      mesh.rotation.y = Math.PI / 2 - e.angle;
-      animateChar(mesh, gameTime, e.aggro && e.stunTimer <= 0, e.hitFlash, 0, dt);
+      smoothYaw(mesh, Math.PI / 2 - e.angle, dt);
+      const eud = mesh.userData;
+      if (eud._px === undefined) { eud._px = e.x; eud._py = e.y; }
+      const eSpeed = Math.hypot(e.x - eud._px, e.y - eud._py) / dt;
+      eud._px = e.x; eud._py = e.y;
+      const eMoving = moveState(eud, eSpeed) && e.stunTimer <= 0;
+      eud.speedRatio = eSpeed / 110;
+      // Attack: cooldown was just reset by a strike
+      if (eud._atkPrev !== undefined && e.atkTimer > eud._atkPrev + 0.2 && eud.playAnim) eud.playAnim('attack', 0.45);
+      eud._atkPrev = e.atkTimer;
+      // Hit reaction on rising edge of hit flash, only when standing still or not attacking
+      if (e.hitFlash > 0 && !eud._hitPrev && eud.playAnim && !eMoving && !(eud.upperShot)) eud.playAnim('hit', 0.28);
+      eud._hitPrev = e.hitFlash > 0;
+      animateChar(mesh, gameTime, eMoving, e.hitFlash, 0, dt);
 
       const ud = mesh.userData;
       if (ud.targetRing) {
@@ -1303,10 +1390,40 @@ class StrefarzRenderer3D {
         }
       }
     }
+    if (!this._liveIds) this._liveIds = new Set();
+    this._liveIds.clear();
+    for (let i = 0; i < map.enemies.length; i++) this._liveIds.add(map.enemies[i].id);
     for (const [id, mesh] of this.enemyMeshes.entries()) {
-      if (!map.enemies.some(en => en.id === id)) {
+      if (!this._liveIds.has(id)) {
+        const ud = mesh.userData;
+        if (ud.dying === undefined && ud.playAnim && ud.actions && ud.actions.death && mesh.visible) {
+          // Short death animation before the corpse is removed (visual only).
+          ud.dying = 0.9;
+          ud.oneShotTimer = 99;
+          const d = ud.actions.death;
+          if (ud.upperShot) { ud.upperShot.stop(); ud.upperShot = null; }
+          for (const a of Object.values(ud.actions)) if (a !== d) a.fadeOut(0.1);
+          if (ud.layered) {
+            // layered locomotion actions are separate from ud.actions
+            ud.mixer.stopAllAction();
+          }
+          d.reset().setLoop(THREE.LoopOnce, 1);
+          d.clampWhenFinished = true;
+          d.fadeIn(0.08).play();
+          if (ud.targetRing) ud.targetRing.material.opacity = 0;
+        }
+        if (ud.dying !== undefined) {
+          ud.dying -= dt;
+          if (ud.mixer) ud.mixer.update(dt);
+          if (ud.dying > 0) continue;
+        }
         this.worldGroup.remove(mesh);
         this.enemyMeshes.delete(id);
+        if (mesh.userData.poolKey) {
+          if (!this._enemyPool) this._enemyPool = new Map();
+          const pool = this._enemyPool.get(mesh.userData.poolKey) || [];
+          if (pool.length < 6) { pool.push(mesh); this._enemyPool.set(mesh.userData.poolKey, pool); }
+        }
       }
     }
 
@@ -1535,13 +1652,12 @@ class StrefarzRenderer3D {
       const pl = this.lightPool[i];
       if (i < candidates.length) {
         const c = candidates[i];
-        pl.visible = true;
         pl.position.set(c.x, c.y, c.z);
         pl.color.setHex(c.col);
         pl.intensity = c.int;
         pl.distance = c.dist;
       } else {
-        pl.visible = false;
+        pl.intensity = 0;
       }
     }
   }
@@ -1574,3 +1690,20 @@ class StrefarzRenderer3D {
 }
 
 window.Renderer3D = new StrefarzRenderer3D();
+window.Renderer3D.terrainReady = terrainTexturesReady;
+window.Renderer3D.onTerrainReady = onTerrainTexturesReady;
+window.Renderer3D.precompile = function () {
+  try {
+    const r = this;
+    // Warm up enemy/hero shaders so their first appearance does not compile mid-fight.
+    if (!r._warm) {
+      r._warm = new THREE.Group();
+      for (const k of ['enemy_maruder', 'enemy_monter', 'enemy_skoczek', 'enemy_ogar', 'boss_rzeznik', 'boss_widmo', 'boss_krab7', 'boss_wezel']) {
+        try { if (assets3D.isLoaded(k)) { const m = assets3D.instantiate(k); m.position.set(0, -50, 0); r._warm.add(m); } } catch (e) {}
+      }
+      r.scene.add(r._warm);
+    }
+    r.renderer.compile(r.scene, r.camera);
+    setTimeout(() => { if (r._warm) { r.scene.remove(r._warm); } }, 1500);
+  } catch (e) { console.warn('precompile', e); }
+};
