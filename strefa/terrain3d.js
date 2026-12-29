@@ -1,14 +1,14 @@
 // STREFARZ 3D (Alpha v0.6) — Seamless natural terrain from real CC0 PBR textures (ambientCG / Poly Haven)
 // One continuous plane per map; materials are blended by large-scale noise in world space, so there is no tile grid.
-import * as THREE from './lib/three.module.min.js?v=0.6.0';
+import * as THREE from './lib/three.module.min.js?v=0.6.1';
 
 const TEX_BASE = './assets/tex/';
 
 // Per zone: [base material, secondary material, tertiary material], texture scale (repeats per meter), tints
 const ZONE_TERRAIN = [
   { // Strefa 1: Zardzewiałe Bloki — dry dirt, gravel, cracked concrete
-    layers: ['dirt', 'gravel', 'concrete'], scale: [0.21, 0.27, 0.16],
-    tint: [0.92, 0.88, 0.80], sat: 0.78, bright: 0.86
+    layers: ['dirt', 'moss', 'concrete'], scale: [0.21, 0.25, 0.18],
+    tint: [0.90, 0.94, 0.92], sat: 0.85, bright: 0.92
   },
   { // Strefa 2: Kanały Chłodnicze — wet dark mud, moss, damp concrete
     layers: ['mud', 'moss', 'concrete'], scale: [0.22, 0.20, 0.15],
@@ -104,8 +104,8 @@ export function createTerrainMaterial(zoneIdx, opts = {}) {
         // large organic patches (tens of meters) + medium breakup
         float nBig = tFbm(wp * 0.045 + 11.0);
         float nMid = tFbm(wp * 0.16 + 3.7);
-        float mB = smoothstep(0.46, 0.62, nBig * 0.75 + nMid * 0.25);
-        float mC = smoothstep(0.58, 0.74, tFbm(wp * 0.07 + 41.0) * 0.7 + tNoise(wp * 0.3) * 0.3);
+        float mB = smoothstep(0.46, 0.57, nBig * 0.55 + nMid * 0.45);
+        float mC = smoothstep(0.49, 0.56, tFbm(wp * 0.085 + 41.0) * 0.72 + tNoise(wp * 0.45) * 0.28);
         // rotate/offset secondary samples to break visible repetition
         vec2 uvA = wp * uScale.x;
         vec2 uvB = tRot(wp, 0.7) * uScale.y + vec2(0.37, 0.61);
@@ -113,8 +113,17 @@ export function createTerrainMaterial(zoneIdx, opts = {}) {
         vec4 cA = texture2D(map, uvA);
         vec4 cB = texture2D(uDiffB, uvB);
         vec4 cC = texture2D(uDiffC, uvC);
-        vec3 col = mix(cA.rgb, cB.rgb, mB);
-        col = mix(col, cC.rgb, mC * 0.85);
+        float lumA = dot(cA.rgb, vec3(0.299, 0.587, 0.114));
+        float lumB = dot(cB.rgb, vec3(0.299, 0.587, 0.114));
+        float lumC = dot(cC.rgb, vec3(0.299, 0.587, 0.114));
+        vec3 baseA = mix(cA.rgb, vec3(lumA), 0.45) * vec3(0.88, 0.85, 0.78);
+        vec3 mossB = mix(cB.rgb, vec3(lumB), 0.25) * vec3(0.42, 0.66, 0.39);
+        vec3 concreteC = vec3(lumC) * vec3(1.35, 1.43, 1.52) + vec3(0.025);
+        vec3 col = mix(baseA, mossB, mB * 0.9);
+        col = mix(col, concreteC, mC * 0.95);
+        float ash = smoothstep(0.49, 0.65, tFbm(wp * 0.12 + vec2(73.0, 17.0)) + (tNoise(wp * 1.3) - 0.5) * 0.12);
+        float ashLum = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(col, vec3(ashLum) * vec3(0.28, 0.30, 0.33), ash * 0.82);
         // macro brightness/colour variation (large stains, damp patches)
         float macro = tFbm(wp * 0.022 + 5.0);
         float macro2 = tNoise(wp * 0.09 + 19.0);

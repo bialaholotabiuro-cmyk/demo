@@ -1,10 +1,10 @@
 // STREFARZ 3D (Alpha v0.6 — Real .glb Skeletal 3D & Diablo-Style Atmosphere) — Three.js WebGL PBR + UnrealBloomPass + 20 Unique Skill VFX
-import * as THREE from './lib/three.module.min.js?v=0.6.0';
-import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.0';
-import { RenderPass } from './lib/post/RenderPass.js?v=0.6.0';
-import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.0';
-import { OutputPass } from './lib/post/OutputPass.js?v=0.6.0';
-import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.0';
+import * as THREE from './lib/three.module.min.js?v=0.6.1';
+import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.1';
+import { RenderPass } from './lib/post/RenderPass.js?v=0.6.1';
+import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.1';
+import { OutputPass } from './lib/post/OutputPass.js?v=0.6.1';
+import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.1';
 import {
   createHeroModel,
   applyHeroSkillAnimation,
@@ -12,11 +12,11 @@ import {
   createPropModel,
   createAnomalyModel,
   createLootPillar
-} from './models3d.js?v=0.6.0';
-import { SkillVFXManager } from './vfx3d.js?v=0.6.0';
-import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.0';
-import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.0';
-import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.0';
+} from './models3d.js?v=0.6.1';
+import { SkillVFXManager } from './vfx3d.js?v=0.6.1';
+import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.1';
+import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.1';
+import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.1';
 
 function enemyToGLBKey(kind, isSideBoss, isBoss) {
   if (isBoss || kind === 'krab7' || kind === 'krab') return 'boss_krab7';
@@ -26,10 +26,18 @@ function enemyToGLBKey(kind, isSideBoss, isBoss) {
     return 'boss_widmo';
   }
   if (kind === 'ogar' || kind === 'hound') return 'enemy_ogar';
-  if (kind === 'maruder') return 'enemy_zombie_a';
-  if (kind === 'monter' || kind === 'brute') return 'enemy_zombie_c';
-  if (kind === 'skoczek' || kind === 'jumper') return 'enemy_zombie_b';
-  return 'enemy_zombie_a';
+  if (kind === 'maruder') return 'enemy_maruder';
+  if (kind === 'monter' || kind === 'brute') return 'enemy_monter';
+  if (kind === 'skoczek' || kind === 'jumper') return 'enemy_skoczek';
+  return 'enemy_maruder';
+}
+
+function enemyAssetsReady(key) {
+  if (!assets3D.isLoaded(key)) return false;
+  const human = ['enemy_maruder', 'enemy_monter', 'boss_rzeznik', 'boss_widmo'].includes(key);
+  if (human && !assets3D.hasHeroAnims()) return false;
+  if (key === 'enemy_maruder' && !assets3D.isSettled('prop_rifle')) return false;
+  return true;
 }
 
 const TILE_PX = 48;
@@ -37,9 +45,9 @@ const S = 1 / 24; // 48px tile === 2.0 meters in 3D world
 const TILE_M = TILE_PX * S; // 2.0m
 
 const ZONE_ATMOS = [
-  { bg: 0x090e0b, fog: 0x0a100c, fogDensity: 0.015, dirCol: 0xfff0d4, dirInt: 2.25, hemiSky: 0x8fb3a5, hemiGnd: 0x363c31 },
+  { bg: 0x080e13, fog: 0x0b1319, fogDensity: 0.015, dirCol: 0xc5d8f2, dirInt: 2.15, hemiSky: 0x9bbbd0, hemiGnd: 0x343b39 },
   { bg: 0x060d0d, fog: 0x071212, fogDensity: 0.016, dirCol: 0xc2f2ea, dirInt: 2.05, hemiSky: 0x62a09a, hemiGnd: 0x223330 },
-  { bg: 0x0c080a, fog: 0x100a0c, fogDensity: 0.015, dirCol: 0xffd5b0, dirInt: 2.18, hemiSky: 0x9b7970, hemiGnd: 0x332a30 }
+  { bg: 0x0c080a, fog: 0x100a0c, fogDensity: 0.015, dirCol: 0xd8d9e8, dirInt: 2.05, hemiSky: 0x9b7970, hemiGnd: 0x332a30 }
 ];
 
 function attachHeroShield(heroMesh) {
@@ -240,7 +248,7 @@ class StrefarzRenderer3D {
     this.hemiLight = new THREE.HemisphereLight(0x7c9fb0, 0x262922, 0.96);
     this.scene.add(this.hemiLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x60a5fa, 0.92);
+    this.rimLight = new THREE.DirectionalLight(0x93b8e0, 0.65);
     this.rimLight.position.set(-14, 10, -16);
     this.scene.add(this.rimLight);
 
@@ -434,8 +442,10 @@ class StrefarzRenderer3D {
   _makeEnemyMesh(e) {
     const key = enemyToGLBKey(e.kind, e.isSideBoss, e.isBoss);
     assets3D.load(key);
-    if (assets3D.isLoaded(key)) {
-      return attachEnemyDecor(assets3D.instantiate(key), e);
+    if (enemyAssetsReady(key)) {
+      const mesh = assets3D.instantiate(key);
+      if (key === 'enemy_maruder') this._fitHeroWeapon(mesh);
+      return attachEnemyDecor(mesh, e);
     }
     return attachEnemyDecor(createEnemyModel(e.kind, e.isSideBoss, e.isBoss), e);
   }
@@ -1054,6 +1064,65 @@ class StrefarzRenderer3D {
       }
     }
 
+    // Small decorative debris and dry grass: two instanced meshes, no colliders
+    {
+      const stones = [], grass = [];
+      for (const [x, y] of floorCoords) {
+        for (let k = 0; k < 2; k++) {
+          const a = this._hash2(x + k * 17, y - k * 11, 81);
+          const b = this._hash2(x - k * 7, y + k * 19, 82);
+          const c = this._hash2(x + k * 3, y + k * 5, 83);
+          const wx = (x + b) * TILE_M, wz = (y + c) * TILE_M;
+          const cluster = 0.5 + 0.5 * Math.sin(wx * 0.31 + Math.cos(wz * 0.27) * 2.0) * Math.cos(wz * 0.23 - wx * 0.08);
+          if (a < 0.16 + cluster * 0.34) {
+            (a < 0.14 ? stones : grass).push({ x: wx, z: wz, a: this._hash2(x + k, y, 84 + k), r: b * 6.283 });
+          }
+        }
+      }
+      const zone = map.zoneIdx % 3;
+      const stoneGeo = new THREE.DodecahedronGeometry(1, 0);
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 0.96 });
+      const sm = new THREE.InstancedMesh(stoneGeo, stoneMat, stones.length);
+      const blades = [];
+      for (let k = 0; k < 5; k++) {
+        const a = k * 2.4;
+        const cx = Math.cos(a) * 0.13, cz = Math.sin(a) * 0.13;
+        const h = 0.22 + (k % 3) * 0.09;
+        const dx = Math.cos(a + 1.2) * 0.055, dz = Math.sin(a + 1.2) * 0.055;
+        blades.push(cx - dx, 0, cz - dz, cx + dx, 0, cz + dz, cx + Math.cos(a) * 0.16, h, cz + Math.sin(a) * 0.16);
+      }
+      const grassGeo = new THREE.BufferGeometry();
+      grassGeo.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3));
+      grassGeo.computeVertexNormals();
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide });
+      const gm = new THREE.InstancedMesh(grassGeo, grassMat, grass.length);
+      const o = new THREE.Object3D();
+      const col = new THREE.Color();
+      stones.forEach((v, i) => {
+        const sz = 0.07 + v.a * v.a * 0.24;
+        o.position.set(v.x, sz * 0.18, v.z);
+        o.rotation.set(v.a * 0.4, v.r, 0);
+        o.scale.set(sz * 1.3, sz * 0.55, sz);
+        o.updateMatrix(); sm.setMatrixAt(i, o.matrix);
+        col.setHex(v.a > 0.72 ? 0x86634e : v.a > 0.35 ? 0x62635d : 0x41443e);
+        sm.setColorAt(i, col);
+      });
+      grass.forEach((v, i) => {
+        const sz = 0.7 + v.a * 1.1;
+        o.position.set(v.x, 0.005, v.z);
+        o.rotation.set(0, v.r, 0);
+        o.scale.set(sz, sz, sz);
+        o.updateMatrix(); gm.setMatrixAt(i, o.matrix);
+        col.setHex(zone === 1 ? (v.a > 0.5 ? 0x466b52 : 0x355747) : (v.a > 0.65 ? 0x77734d : v.a > 0.3 ? 0x4e6040 : 0x3b5037));
+        gm.setColorAt(i, col);
+      });
+      sm.receiveShadow = true;
+      gm.receiveShadow = true;
+      sm.computeBoundingSphere();
+      gm.computeBoundingSphere();
+      this.worldGroup.add(sm, gm);
+    }
+
     // 5. Campfire Shrines
     for (const sh of map.shrines) {
       const m = this._makePropMesh('campfire');
@@ -1183,9 +1252,9 @@ class StrefarzRenderer3D {
 
     this.dirLight.position.set(px + 11, 22, pz + 9);
     this.dirLight.target.position.set(px, 0, pz);
-    this.heroLight.color.setHex(0xffe2c0);
-    this.heroLight.intensity = 11.0;
-    this.heroLight.position.set(px, 3.4, pz + 1.2);
+    this.heroLight.color.setHex(0xfff0dc);
+    this.heroLight.intensity = 5.5;
+    this.heroLight.position.set(px, 3.0, pz + 1.2);
     // attach rifle if it finished loading after the hero was created
     if (this.heroMesh.userData.isGLB && !this.heroMesh.userData.weaponChecked && assets3D.isSettled('prop_rifle')) {
       this.heroMesh.userData.weaponChecked = true;
@@ -1209,7 +1278,7 @@ class StrefarzRenderer3D {
         continue;
       }
       let mesh = this.enemyMeshes.get(e.id);
-      const wantEnGLB = assets3D.isLoaded(enemyToGLBKey(e.kind, e.isSideBoss, e.isBoss));
+      const wantEnGLB = enemyAssetsReady(enemyToGLBKey(e.kind, e.isSideBoss, e.isBoss));
       if (!mesh || (wantEnGLB && !mesh.userData.isGLB)) {
         if (mesh) this.worldGroup.remove(mesh);
         mesh = this._makeEnemyMesh(e);

@@ -4,12 +4,10 @@ Zasoby 3D i tekstury użyte w tej wersji:
 Modele postaci i animacje
 - Quaternius — Modular Men (Swat, Adventurer, Worker, Spacesuit, Punk) oraz wspólne animacje postaci. CC0.
   https://quaternius.com/
-- Quaternius — Animated Zombie (enemy_zombie_a, Maruder). CC-BY 3.0.
-  https://poly.pizza/m/jkrEvQZb8J
-- Quaternius — Zombie (enemy_zombie_b, Skoczek). CC0.
-  https://poly.pizza/m/JoBvxIUpZP
-- Quaternius — Zombie (enemy_zombie_c, Monter oraz boss Rzeźnik). CC0.
-  https://poly.pizza/m/VlXjG0N8Eg
+- Quaternius — Modular Men: Punk (Maruder), Worker (Monter, Rzeźnik), Adventurer (Widmo), z animacjami Modular Men. CC0.
+  https://quaternius.com/
+- Quaternius — Spider (Skoczek). CC0.
+  https://poly.pizza/m/yRYJiAJyiM
 - Quaternius — Wolf (Ślepy Ogar), cyberpunk enemy (Węzeł-09), mech / spider boss (Krab-7). CC0.
 - Quaternius — Guns Pack, karabin w dłoni bohatera. CC0.
 

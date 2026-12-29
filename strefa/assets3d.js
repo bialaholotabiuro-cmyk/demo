@@ -1,7 +1,7 @@
 // STREFARZ 3D (Alpha v0.6) — Real .glb Asset Manager & Skeletal AnimationMixer Controller
-import * as THREE from './lib/three.module.min.js?v=0.6.0';
-import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.0';
-import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.0';
+import * as THREE from './lib/three.module.min.js?v=0.6.1';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.1';
+import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.1';
 
 const MODEL_BASE = './assets/models/';
 
@@ -18,15 +18,15 @@ const MODEL_SPECS = {
   hero_chemik:       { file: 'hero_chemik.glb',      targetH: 2.32, rotY: 0, darken: 0.95, accent: 0xa3e635 },
 
   // Enemies
-  enemy_ogar:        { file: 'enemy_ogar.glb',       targetH: 1.22, rotY: 0, darken: 0.42, tint: 0x4a4038, tintAmt: 0.55 }, // Ślepy Ogar — wolf
-  enemy_zombie_a:    { file: 'enemy_zombie_a.glb',   targetH: 1.92, rotY: 0, darken: 0.85, tint: 0x6a6254, tintAmt: 0.25, desat: 0.72, desatMul: 0.78 }, // Maruder
-  enemy_zombie_c:    { file: 'enemy_zombie_c.glb',   targetH: 2.05, rotY: 0, darken: 0.8, tint: 0x5a5648, tintAmt: 0.3, desat: 0.82, desatMul: 0.62 }, // Monter
-  enemy_zombie_b:    { file: 'enemy_zombie_b.glb',   targetH: 1.55, rotY: 0, darken: 0.8, tint: 0x5c584c, tintAmt: 0.3, desat: 0.8, desatMul: 0.66 }, // Skoczek
+  enemy_ogar:        { file: 'enemy_ogar.glb',       targetH: 1.35, rotY: 0, darken: 1.15, tint: 0x806b58, tintAmt: 0.40, lift: 0.08 }, // Ślepy Ogar — wolf
+  enemy_maruder:     { file: 'hero_chemik.glb',      targetH: 2.30, rotY: 0, darken: 0.92, tint: 0x6b4b3b, tintAmt: 0.18, humanoid: true, armed: true, lift: 0.07 }, // Maruder — uzbrojony Punk
+  enemy_monter:      { file: 'hero_technik.glb',     targetH: 2.72, rotY: 0, darken: 0.65, tint: 0x52646a, tintAmt: 0.62, skin: 0x7d9695, width: 1.30, humanoid: true, lift: 0.08 }, // Monter — zarażony robotnik
+  enemy_skoczek:     { file: 'enemy_spider.glb',     targetH: 0, fitW: 2.35, rotY: 0, darken: 1.0, tint: 0x6d5448, tintAmt: 0.50, lift: 0.12 }, // Skoczek — pająk
 
   // Side Bosses & Act 1 Boss
-  boss_rzeznik:      { file: 'enemy_zombie_c.glb',   targetH: 3.05, rotY: 0, darken: 0.50, tint: 0x6e3a30, tintAmt: 0.45 },
+  boss_rzeznik:      { file: 'hero_technik.glb',     targetH: 3.40, rotY: 0, darken: 0.62, tint: 0x74483f, tintAmt: 0.60, skin: 0x8e7770, width: 1.28, humanoid: true, lift: 0.08 },
   boss_wezel:        { file: 'boss_wezel.glb',       targetH: 2.70, rotY: 0, darken: 0.55, tint: 0x3d5566, tintAmt: 0.45 },
-  boss_widmo:        { file: 'enemy_zombie_a.glb',   targetH: 2.90, rotY: 0, darken: 0.48, tint: 0x5a4a78, tintAmt: 0.50 },
+  boss_widmo:        { file: 'hero_zwiadowca.glb',   targetH: 3.05, rotY: 0, darken: 0.65, tint: 0x655c78, tintAmt: 0.50, skin: 0x87908e, humanoid: true, lift: 0.08 },
   boss_krab7:        { file: 'boss_krab7.glb',       targetH: 3.85, rotY: 0, darken: 0.50, tint: 0x5a4a42, tintAmt: 0.40 },
 
   // Props
@@ -47,7 +47,7 @@ const MODEL_SPECS = {
 export const LEVEL_ASSET_KEYS = [
   'prop_bonfire', 'prop_car', 'prop_lamp', 'prop_tree1', 'prop_tree2', 'prop_barrel', 'prop_chest',
   'prop_rock_a', 'prop_rock_b', 'prop_rock_moss', 'prop_rifle',
-  'enemy_ogar', 'enemy_zombie_a', 'enemy_zombie_b', 'enemy_zombie_c',
+  'enemy_ogar', 'enemy_maruder', 'enemy_monter', 'enemy_skoczek',
   'boss_wezel', 'boss_krab7'
 ];
 
@@ -91,6 +91,8 @@ function filterClipsFor(root, clips) {
     return new THREE.AnimationClip(c.name, c.duration, tracks);
   });
 }
+
+function specIsHuman(spec) { return !!(spec && spec.width); }
 
 class GLBAssetManager {
   constructor() {
@@ -178,6 +180,19 @@ class GLBAssetManager {
 
     const tintCol = spec.tint ? new THREE.Color(spec.tint) : null;
     root.traverse((obj) => {
+      if (obj.isMesh && key.startsWith('hero_') && key !== 'hero_anims') {
+        for (const m of (Array.isArray(obj.material) ? obj.material : [obj.material])) {
+          if (m && m.emissive && m.color) {
+            m.emissive.setHex(key === 'hero_szturmowiec' ? 0x26343d : 0x100e0b);
+            m.emissiveIntensity = 0.65;
+          }
+        }
+      }
+      if (obj.isMesh && key.startsWith('prop_rock')) {
+        obj.geometry.deleteAttribute('color');
+        const rm = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of rm) { if (m) { m.vertexColors = false; m.needsUpdate = true; } }
+      }
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
@@ -187,6 +202,11 @@ class GLBAssetManager {
           if (m.color) {
             m.color.multiplyScalar(spec.darken ?? 0.78);
             if (tintCol) m.color.lerp(tintCol, spec.tintAmt ?? 0.28);
+            if (spec.skin && m.name === 'Skin') m.color.setHex(spec.skin);
+          }
+          if (spec.lift && m.emissive && m.color) {
+            m.emissive.copy(m.color);
+            m.emissiveIntensity = spec.lift;
           }
           if ('roughness' in m) m.roughness = Math.min(0.95, Math.max(0.32, (m.roughness ?? 0.7) * 1.08));
           if ('metalness' in m && m.metalness > 0.8 && !m.metalnessMap) m.metalness = 0.6;
@@ -283,7 +303,12 @@ class GLBAssetManager {
     cloned.scale.setScalar(entry.scale * scaleMult);
     cloned.position.y = entry.yOffset * scaleMult;
     if (entry.spec.rotY) cloned.rotation.y = entry.spec.rotY;
-    wrapper.add(cloned);
+    if (specIsHuman(entry.spec)) {
+      const fit = new THREE.Group();
+      fit.scale.set(entry.spec.width || 1, 1, entry.spec.width ? 1.12 : 1);
+      fit.add(cloned);
+      wrapper.add(fit);
+    } else wrapper.add(cloned);
 
     wrapper.userData.isGLB = true;
     wrapper.userData.glbKey = key;
@@ -299,6 +324,7 @@ class GLBAssetManager {
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.05;
+      ring.material.opacity = 0.78;
       wrapper.add(ring);
     }
 
@@ -309,14 +335,15 @@ class GLBAssetManager {
       wrapper.userData.lidParts = lidParts;
     }
 
-    let clips = isHero ? this.heroClips : entry.animations;
+    let clips = (isHero || entry.spec.humanoid) ? this.heroClips : entry.animations;
     if (clips && clips.length > 0 && isSkinned) {
       clips = filterClipsFor(cloned, clips);
       const mixer = new THREE.AnimationMixer(cloned);
-      const idleClip = findClip(clips, ['Idle_Gun_Pointing', 'Idle_Neutral', 'ZombieIdle', 'Idle$', 'Idle']);
+      const melee = entry.spec.humanoid && !entry.spec.armed;
+      const idleClip = melee ? findClip(clips, ['Idle_Neutral', 'Idle']) : findClip(clips, ['Idle_Gun_Pointing', 'Idle_Neutral', 'ZombieIdle', 'Idle$', 'Idle']);
       // Normal locomotion uses plain Run (never Run_Shoot / Run_Arms)
       const runClip = findClip(clips, ['\\|Run$', '^Run$', 'ZombieRun', 'Gallop$', 'Walk']);
-      const attackClip = findClip(clips, ['Gun_Shoot', 'ZombieBite', 'Shoot$', 'Attack$', 'Punch', 'Weapon']);
+      const attackClip = melee ? findClip(clips, ['Punch_Right', 'Sword_Slash', 'Punch']) : findClip(clips, ['Gun_Shoot', 'ZombieBite', 'Shoot$', 'Attack$', 'Punch', 'Weapon']);
       const skillClip = findClip(clips, ['Sword_Slash', 'Kick_Right', 'Punch_Right', 'Attack\\.001', 'Jump', 'Weapon']);
       const hitClip = findClip(clips, ['HitRecieve$', 'HitReact', 'Hit']);
 
@@ -367,7 +394,7 @@ class GLBAssetManager {
     }
 
     // Weapon in the hero's right hand
-    if (isHero && this.cache.has('prop_rifle') && opts.weapon !== false) {
+    if ((isHero || entry.spec.armed) && this.cache.has('prop_rifle') && opts.weapon !== false) {
       const hand = cloned.getObjectByName('HandR') || cloned.getObjectByName('Hand.R');
       if (hand) {
         const gun = this._makeRifle();
