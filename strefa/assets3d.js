@@ -1,9 +1,9 @@
 // STREFARZ 3D (Alpha v0.6) — Real .glb Asset Manager & Skeletal AnimationMixer Controller
-import * as THREE from './lib/three.module.min.js?v=0.6.2';
-import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.2';
-import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.2';
-import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.2';
-import { retargetClips } from './retarget3d.js?v=0.6.2';
+import * as THREE from './lib/three.module.min.js?v=0.6.3';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js?v=0.6.3';
+import * as SkeletonUtils from './lib/utils/SkeletonUtils.js?v=0.6.3';
+import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.3';
+import { retargetClips } from './retarget3d.js?v=0.6.3';
 
 const MODEL_BASE = './assets/models/';
 
@@ -337,7 +337,16 @@ class GLBAssetManager {
 
     const isHero = key.startsWith('hero_') && key !== 'hero_anims';
     const isSkinned = isHero || key.startsWith('enemy_') || key.startsWith('boss_');
-    const cloned = isSkinned ? SkeletonUtils.clone(entry.scene) : entry.scene.clone(true);
+    // Humanoids use the cyberpunk character that owns these clips, so animations match the skeleton.
+    const donor = this.cache.get('hero_anims');
+    const useDonor = (isHero || entry.spec.humanoid) && donor && donor.scene;
+    const srcEntry = useDonor ? donor : entry;
+    const cloned = isSkinned ? SkeletonUtils.clone(srcEntry.scene) : entry.scene.clone(true);
+    if (useDonor) {
+      const drop = [];
+      cloned.traverse(o => { if (o.isMesh && /sword/i.test(o.name)) drop.push(o); });
+      drop.forEach(o => o.parent && o.parent.remove(o));
+    }
 
     if (isSkinned || opts.uniqueMat) {
       cloned.traverse((obj) => {
@@ -357,12 +366,12 @@ class GLBAssetManager {
       });
     }
 
-    if (isSkinned) { cloned.updateMatrixWorld(true); try { mergeSkinnedParts(cloned); } catch (e) { console.warn('[assets3d] merge skipped', key, e); } }
+    if (false && isSkinned) { cloned.updateMatrixWorld(true); try { mergeSkinnedParts(cloned); } catch (e) { console.warn('[assets3d] merge skipped', key, e); } }
 
     const wrapper = new THREE.Group();
     const scaleMult = opts.scaleMult || 1.0;
-    cloned.scale.setScalar(entry.scale * scaleMult);
-    cloned.position.y = entry.yOffset * scaleMult;
+    cloned.scale.setScalar((useDonor ? srcEntry.scale * ((entry.spec.targetH || 2.3) / (srcEntry.spec.targetH || 1.85)) : entry.scale) * scaleMult);
+    cloned.position.y = (useDonor ? srcEntry.yOffset * ((entry.spec.targetH || 2.3) / (srcEntry.spec.targetH || 1.85)) : entry.yOffset) * scaleMult;
     if (entry.spec.rotY) cloned.rotation.y = entry.spec.rotY;
     if (specIsHuman(entry.spec)) {
       const fit = new THREE.Group();
@@ -371,6 +380,15 @@ class GLBAssetManager {
       wrapper.add(fit);
     } else wrapper.add(cloned);
 
+    if (useDonor) {
+      const tint = isHero ? (entry.spec.accent || 0x8aa0b4) : (entry.spec.tint || 0x6b4b3b);
+      const amt = isHero ? 0.28 : 0.45;
+      cloned.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) if (m && m.color) m.color.lerp(new THREE.Color(tint), amt);
+      });
+    }
     wrapper.userData.isGLB = true;
     wrapper.userData.glbKey = key;
     wrapper.userData.body = cloned;
@@ -397,7 +415,7 @@ class GLBAssetManager {
     }
 
     let clips = (isHero || entry.spec.humanoid) ? this.heroClips : entry.animations;
-    if ((isHero || entry.spec.humanoid) && this.donorScene && clips.length) {
+if (false && (isHero || entry.spec.humanoid) && this.donorScene && clips.length) {
       if (!entry.retargeted) {
         try { entry.retargeted = retargetClips(this.donorScene, entry.scene, this.heroClips); }
         catch (e) { console.warn('[assets3d] retarget failed', key, e); entry.retargeted = this.heroClips; }

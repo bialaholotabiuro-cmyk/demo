@@ -1,6 +1,6 @@
 // STREFARZ 3D (Alpha v0.6) — Seamless natural terrain from real CC0 PBR textures (ambientCG / Poly Haven)
 // One continuous plane per map; materials are blended by large-scale noise in world space, so there is no tile grid.
-import * as THREE from './lib/three.module.min.js?v=0.6.2';
+import * as THREE from './lib/three.module.min.js?v=0.6.3';
 
 const TEX_BASE = './assets/tex/';
 

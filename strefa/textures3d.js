@@ -1,5 +1,5 @@
 // STREFARZ 3D v0.5 (Next-Gen 2026) — 512×512 Procedural PBR (Albedo, Normal, Roughness) & PMREM IBL
-import * as THREE from './lib/three.module.min.js?v=0.6.2';
+import * as THREE from './lib/three.module.min.js?v=0.6.3';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');

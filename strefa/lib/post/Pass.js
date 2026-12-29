@@ -3,7 +3,7 @@ import {
 	Float32BufferAttribute,
 	OrthographicCamera,
 	Mesh
-} from "../three.module.min.js?v=0.6.2";
+} from "../three.module.min.js?v=0.6.3";
 
 class Pass {
 

@@ -1,10 +1,10 @@
 // STREFARZ 3D (Alpha v0.6 — Real .glb Skeletal 3D & Diablo-Style Atmosphere) — Three.js WebGL PBR + UnrealBloomPass + 20 Unique Skill VFX
-import * as THREE from './lib/three.module.min.js?v=0.6.2';
-import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.2';
-import { RenderPass } from './lib/post/RenderPass.js?v=0.6.2';
-import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.2';
-import { OutputPass } from './lib/post/OutputPass.js?v=0.6.2';
-import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.2';
+import * as THREE from './lib/three.module.min.js?v=0.6.3';
+import { EffectComposer } from './lib/post/EffectComposer.js?v=0.6.3';
+import { RenderPass } from './lib/post/RenderPass.js?v=0.6.3';
+import { UnrealBloomPass } from './lib/post/UnrealBloomPass.js?v=0.6.3';
+import { OutputPass } from './lib/post/OutputPass.js?v=0.6.3';
+import { createZoneTextures, createZoneEnvMap, createGlowTexture, createHazardTexture } from './textures3d.js?v=0.6.3';
 import {
   createHeroModel,
   applyHeroSkillAnimation,
@@ -12,11 +12,11 @@ import {
   createPropModel,
   createAnomalyModel,
   createLootPillar
-} from './models3d.js?v=0.6.2';
-import { SkillVFXManager } from './vfx3d.js?v=0.6.2';
-import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.2';
-import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.2';
-import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.2';
+} from './models3d.js?v=0.6.3';
+import { SkillVFXManager } from './vfx3d.js?v=0.6.3';
+import { assets3D, LEVEL_ASSET_KEYS } from './assets3d.js?v=0.6.3';
+import { createTerrainMaterial, createRuinMaterial, preloadTerrainTextures, terrainTexturesReady, onTerrainTexturesReady } from './terrain3d.js?v=0.6.3';
+import * as BufferGeometryUtils from './lib/utils/BufferGeometryUtils.js?v=0.6.3';
 
 function enemyToGLBKey(kind, isSideBoss, isBoss) {
   if (isBoss || kind === 'krab7' || kind === 'krab') return 'boss_krab7';
@@ -225,6 +225,47 @@ function resetPooledEnemy(mesh) {
   mesh.visible = true;
   mesh.rotation.set(0, 0, 0);
   if (ud.targetRing) ud.targetRing.material.opacity = 0;
+}
+
+
+function splitInstancedChunks(root, chunkSize = 18) {
+  const meshes = [];
+  root.traverse(o => { if (o.isInstancedMesh && !o.userData.chunked) meshes.push(o); });
+  const m = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  const c = new THREE.Color();
+  for (const mesh of meshes) {
+    const buckets = new Map();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m);
+      p.setFromMatrixPosition(m);
+      const key = Math.floor(p.x / chunkSize) + ',' + Math.floor(p.z / chunkSize);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(i);
+    }
+    if (buckets.size <= 1) { mesh.userData.chunked = true; mesh.frustumCulled = true; continue; }
+    const parent = mesh.parent;
+    for (const list of buckets.values()) {
+      const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, list.length);
+      im.castShadow = mesh.castShadow;
+      im.receiveShadow = mesh.receiveShadow;
+      im.frustumCulled = true;
+      im.userData.chunked = true;
+      for (let j = 0; j < list.length; j++) {
+        mesh.getMatrixAt(list[j], m);
+        im.setMatrixAt(j, m);
+        if (mesh.instanceColor) {
+          mesh.getColorAt(list[j], c);
+          im.setColorAt(j, c);
+        }
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+      parent.add(im);
+    }
+    parent.remove(mesh);
+  }
 }
 
 class StrefarzRenderer3D {
@@ -1160,6 +1201,7 @@ class StrefarzRenderer3D {
       const stoneGeo = new THREE.DodecahedronGeometry(1, 0);
       const stoneMat = new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 0.96 });
       const sm = new THREE.InstancedMesh(stoneGeo, stoneMat, stones.length);
+      sm.castShadow = false;
       const blades = [];
       for (let k = 0; k < 5; k++) {
         const a = k * 2.4;
@@ -1173,6 +1215,7 @@ class StrefarzRenderer3D {
       grassGeo.computeVertexNormals();
       const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide });
       const gm = new THREE.InstancedMesh(grassGeo, grassMat, grass.length);
+      gm.castShadow = false;
       const o = new THREE.Object3D();
       const col = new THREE.Color();
       stones.forEach((v, i) => {
@@ -1282,6 +1325,7 @@ class StrefarzRenderer3D {
     }
     if (this.currentMapRef !== map || this.levelDressKey !== dressKey) {
       this.buildLevel(map);
+      splitInstancedChunks(this.worldGroup, 16);
       this.levelDressKey = dressKey;
     }
     this.titleGroup.visible = false;
